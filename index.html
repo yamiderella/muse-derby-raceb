@@ -17308,6 +17308,9 @@ function basicInfoHtml37(){
   built.slice(0,4).map(k=>`${k}Lv${S.fac[k]}`).join('・')+(built.length>4?'ほか':'')+'）':'未建設';
  const years=S.startY?Math.max(0,S.y-S.startY):0;
  const graded=(S.wins||[]).length;
+ let fameText37='―';
+ try{if(typeof ensureFame142=='function')ensureFame142();
+  if(typeof fameText142=='function')fameText37=fameText142(playerFarm142())}catch(e){}
  const rows=[
   ['牧場主',`${esc(S.me.name)}（${S.me.sex||''}・${ageY(S.me)}歳）・${S.gen||1}代目・経営${years}年目`],
   ['資金',yen(S.money)+moneyDiffHtml37()+(loan>0?`／借入残高 ${yen(loan)}`:'／借入なし')
@@ -17318,6 +17321,7 @@ function basicInfoHtml37(){
    +`・地方${counts.local.hs+counts.local.mare+counts.local.stud+counts.local.foal+counts.local.merit}頭`],
   ['通算成績',`${starts}戦${wins}勝（勝率${starts?(wins/starts*100).toFixed(1):'0.0'}%）`
    +`・総賞金 ${yen(Math.max(prize,S.totalPrize||0))}・重賞${graded}勝`],
+  ['知名度',fameText37],
   ['施設',facText],
  ];
  return `<b>基本情報</b><div class="basicGrid37">`+
@@ -46005,4 +46009,515 @@ if(S&&S.me&&!(S.ui&&S.ui.title))recoverLive142()
 return r};
 window.__v142={VERSION_B142:VERSION_B142};
 })();</script>
+<script>
+/* ===== v0.112.0 続き版142レイヤー =====
+   1) 牧場の知名度: 全牧場(自牧場+両区分のライバル)に上限なしの知名度を
+      持たせる。増減は「表に名前が出る回数」に比例させる。
+      増: レース出走(+0.3/頭)、勝利・入着(グレード比例、G1勝ち+40)、
+          自家生産馬の活躍(生産牧場へ勝利分の半分、同牧場なら追加)、
+          年度表彰(+12、年度代表馬+30)、人気引退馬の保有(毎週微増)。
+      減: 毎週の割合減衰(基礎0.4%)。4週以上出走なしで+0.8%、
+          出走はあるが4週以上3着内なしで+0.4%。
+      既存セーブは初回アクセス時に戦績から種付け(シード)する。
+      保存先はルートの S.fame142(区分をまたいで牧場名で一意)。
+   2) 来場者の見直し: 旧式(集客スコア×14×施設倍率×季節、天井なし)を
+      実効スコア(飽和)×5×施設倍率×季節×知名度倍率に変え、
+      950人で頭打ちになる軟らかい上限(tanh)を付ける。
+      知名度倍率=0.25+0.75×知名度/(知名度+150)(無名0.25→高知名度で1.0)。
+      入場料は新来場者数で再計算し、グッズ・宿泊は比率で連動させる。
+      記念墓地の追悼来場(続き版88)にも知名度倍率を掛ける。
+   3) 牧場・人の関係性: S.fame142.farmRel(牧場名ペア)/npcRel(人物キーペア)に
+      {a,b,rival,friend,meet,last} を持つ。馬の S.rel と同じ流儀。
+      レースで1・2着を争うと因縁、同じ舞台に出続けると対面と小さな友好、
+      勝ち騎手と勝ち馬の牧場オーナーは友好、主人公がオーナーと親しく
+      なる(addFriend118 の正の変動)と主人公ペアの友好も育つ。
+      NPC同士は週ごとにランダムな小変動、関係値は毎週ゆっくり減衰。
+   4) 表示: ライバルタブ先頭に知名度ランキング+関係図(放射状・中心切替可)
+      +関係の強いペア一覧、各ライバルカードに知名度と自牧場との関係、
+      観光カードに知名度と倍率。用語辞典に2語追加。版数は 0.112.0。
+   5) v0.112.1で知名度の表示を「称号＋数値＋順位」に統一し、概要欄の
+      自牧場の基本情報ボックスにも知名度の行を追加した(本編と同一仕様)。
+      差し替え版ではレース画面B案レイヤー(raceB)とは別スクリプトで
+      共存させ、セーブ先は差し替え版専用(bokujo_raceb系)のまま変えない。 */
+const VERSION_V142='0.112.1';
+const CHANGELOG_V142=[
+ {v:'0.112.1',items:['牧場の知名度を「称号＋数値＋順位」で表示するようにしました。称号は知名度に応じて、無名(0〜19)、知る人ぞ知る(20〜49)、地域の顔(50〜99)、全国区(100〜199)、名門(200〜399)、一流牧場(400〜799)、超名門(800〜1,599)、伝説的牧場(1,600〜)の8段階です。順位は自牧場とライバル牧場を合わせた全牧場の中での位置です。ライバルタブの知名度ランキング・関係図・各ライバル牧場のカード、財務タブの観光カードの知名度表示をこの形式に統一しました','概要タブの基本情報ボックスに、自牧場の知名度(称号・数値・順位)の行を追加しました','レース画面差し替え版にも、牧場知名度・来場者数の見直し・牧場同士と人同士の関係性を入れました。知名度や関係性も差し替え版専用のセーブに保存され、本編のセーブとは混ざりません']},
+ {v:'0.112.0',items:['全ての牧場(自牧場・ライバル牧場)に「知名度」を実装しました。上限はなく、レースに出走・勝利する(重賞やG1ほど大きく)、自家生産馬が活躍する、年度表彰を受ける、人気の引退馬を保有し続けることで溜まっていきます。逆に、出走や生産が止まったり勝てない期間が続くと少しずつ減っていきます。既存セーブでは、これまでの戦績から初期の知名度を付けています','観光の来場者数を現実の引退馬牧場の規模に寄せて見直しました。展示頭数(功労馬・繁殖馬・種牡馬とその人気)と牧場の知名度、施設・季節で決まるようになり、無名で引退馬が少ない牧場は週数十人、有名で名馬が揃った牧場で週400人前後、全部そろっても週950人ほどが目安です。今までは人気度65ほどの名馬1頭と中程度の施設で週900人ほどになることがありましたが、同じ条件では知名度が育った牧場でも週200人前後になります。入場料・グッズ・宿泊の収入も来場者数に合わせて変わります','牧場同士・人同士の関係性を実装しました。同じレースで1・2着を争うと牧場同士の因縁が深まり、同じ舞台に出続けることで友好も育ちます。オーナー同士・騎手とオーナーの関係も連動して変わり、NPC同士の関係も週ごとに少しずつ動きます。ライバルタブの「牧場の知名度ランキング」と「牧場・人の関係図」で、知名度ランキングと関係図・関係の強いペアを確認できます。各ライバル牧場のカードにも知名度と自牧場との関係が出ます','財務タブの観光・グッズ収入に、牧場の知名度と知名度による来場者の倍率を表示するようにしました。用語辞典に「牧場の知名度」「牧場・人の関係性」を追加しました']},
+ ...CHANGELOG_V141];
+
+/* ---------- 1. 知名度の基盤 ---------- */
+function fameStore142(){
+ if(!S)return null;
+ if(!S.fame142||typeof S.fame142!='object')
+  S.fame142={farms:{},farmRel:{},npcRel:{},seeded:0,lastTick:0,awardYear:0,done:{},mile:{}};
+ const F=S.fame142;
+ F.farms=F.farms||{};F.farmRel=F.farmRel||{};F.npcRel=F.npcRel||{};
+ F.done=F.done||{};F.mile=F.mile||{};
+ return F}
+function playerFarm142(){try{return (S&&S.me&&S.me.farm)||'自牧場'}catch(e){return '自牧場'}}
+function fameRec142(name,create){
+ const F=fameStore142();if(!F||!name)return null;
+ let r=F.farms[name];
+ if(!r){
+  if(!create)return null;
+  r=F.farms[name]={v:0,lastStart:0,lastWin:0,lastTop:0}}
+ return r}
+function fameVal142(name){
+ const r=fameRec142(name,0);
+ return r?Math.max(0,+r.v||0):0}
+function fameMul142(v){return 0.25+0.75*((+v||0)/((+v||0)+150))}
+/* 知名度の称号(8段階)・順位・「称号＋数値＋順位」の表示文字列 */
+function fameTitle142(v){
+ v=+v||0;
+ return v>=1600?'伝説的牧場':v>=800?'超名門':v>=400?'一流牧場':v>=200?'名門'
+  :v>=100?'全国区':v>=50?'地域の顔':v>=20?'知る人ぞ知る':'無名'}
+function fameRank142(name){
+ try{
+  const rows=allFarmNames142().map(n=>({n,v:fameVal142(n)}))
+   .sort((a,b)=>b.v-a.v);
+  const i=rows.findIndex(r=>r.n==name);
+  return i<0?null:{rank:i+1,total:rows.length}}catch(e){return null}}
+function fameShort142(name){
+ const v=fameVal142(name);
+ return `${fameTitle142(v)} ${Math.round(v).toLocaleString()}`}
+function fameText142(name){
+ const r=fameRank142(name);
+ return fameShort142(name)+(r?`（${r.total}牧場中${r.rank}位）`:'')}
+function addFame142(name,pts,opt){
+ if(!name||!pts)return;
+ const r=fameRec142(name,1);if(!r)return;
+ const wk=absWeek();
+ r.v=Math.max(0,(+r.v||0)+pts);
+ if(pts>0&&opt){
+  if(opt.start)r.lastStart=wk;
+  if(opt.win)r.lastWin=wk;
+  if(opt.top)r.lastTop=wk}}
+function allFarmNames142(){
+ const out=[playerFarm142()];const seen=new Set(out);
+ try{['central','local'].forEach(md=>{
+  const pk=packOf31(md);if(!pk)return;
+  (pk.rivals||[]).forEach(rv=>{
+   if(rv&&rv.name&&!seen.has(rv.name)){seen.add(rv.name);out.push(rv.name)}})})}catch(e){}
+ return out}
+function ownerKeyByFarm142(name){
+ if(name==playerFarm142())return 'me';
+ try{
+  let found=null;
+  ['central','local'].forEach(md=>{
+   if(found)return;
+   const pk=packOf31(md);if(!pk)return;
+   const rv=(pk.rivals||[]).find(v=>v&&v.name==name);
+   if(rv){try{found=ownerKey118(md,rv)}catch(e){}}});
+  return found}catch(e){return null}}
+function seedFame142(){
+ const F=fameStore142();if(!F||F.seeded)return;
+ F.seeded=1;F.lastTick=absWeek();
+ const wk=absWeek();
+ try{
+  let v=10;
+  const st=S.stats109&&S.stats109.farm;
+  if(st)Object.keys(st).forEach(k=>{
+   if(!k.startsWith('player:'))return;
+   const a=st[k].all;if(a)v+=(a.w1||0)*4+(a.st||0)*0.1});
+  v+=Object.keys(S.trophies109||{}).length*15;
+  ['central','local'].forEach(md=>{
+   let L=null;try{L=packListsV12(md)}catch(e){}
+   if(L)[...(L.merit||[]),...(L.mareObjs||[]),...(L.studObjs||[])]
+    .forEach(h=>{try{v+=Math.max(0,ensurePopV12(h)-50)*0.15}catch(e){}})});
+  const r=fameRec142(playerFarm142(),1);
+  r.v=Math.max(+r.v||0,Math.round(v));
+  r.lastStart=wk;r.lastWin=wk;r.lastTop=wk}catch(e){}
+ try{
+  ['central','local'].forEach(md=>{
+   const pk=packOf31(md);if(!pk)return;
+   (pk.rivals||[]).forEach(rv=>{
+    if(!rv||!rv.name||F.farms[rv.name])return;
+    let v=(rv.wins||0)*1.5+(rv.starts||0)*0.03;
+    [...(rv.studs||[]),...(rv.mares||[])]
+     .forEach(h=>{try{v+=Math.max(0,ensurePopV12(h)-50)*0.15}catch(e){}});
+    const r=fameRec142(rv.name,1);
+    r.v=Math.max(0,Math.round(v));
+    r.lastStart=wk;r.lastWin=wk;r.lastTop=wk})})}catch(e){}}
+function ensureFame142(){
+ if(!S||!S.me)return null;
+ const F=fameStore142();if(!F)return null;
+ if(!F.seeded)seedFame142();
+ return F}
+
+/* ---------- 2. 関係性の基盤 ---------- */
+function relKey142(a,b){return a<b?a+'|'+b:b+'|'+a}
+function pairRel142(store,a,b,create){
+ if(!a||!b||a==b)return null;
+ const F=fameStore142();if(!F)return null;
+ const k=relKey142(a,b);
+ let r=F[store][k];
+ if(!r){
+  if(!create)return null;
+  r=F[store][k]={a:a<b?a:b,b:a<b?b:a,rival:0,friend:0,meet:0,last:0}}
+ return r}
+function farmRel142(a,b,create){return pairRel142('farmRel',a,b,create)}
+function npcRel142(a,b,create){return pairRel142('npcRel',a,b,create)}
+function relLabel142(r){
+ if(!r)return '面識なし';
+ const rv=+r.rival||0,fr=+r.friend||0;
+ if(rv>=fr)
+  return rv>=15?'宿敵':rv>=8?'因縁深い':rv>=3?'ライバル':rv>=1?'火花が散る程度':(fr>=3?'友好':'面識あり');
+ return fr>=15?'盟友':fr>=8?'親しい間柄':fr>=3?'友好':'面識あり'}
+function personName142(key){
+ if(key=='me')return (S&&S.me&&S.me.name)||'主人公';
+ try{const p=personOf118(key);if(p&&p.name)return p.name}catch(e){}
+ return String(key||'').split(':').pop()||''}
+
+/* ---------- 3. レース結果からの知名度・関係性 ---------- */
+function fameRace142(r,fin){
+ /* fin: 着順どおりの {farm, ownerKey, bred, jkKey} 配列 */
+ if(!fin||!fin.length)return;
+ if(!ensureFame142())return;
+ const wk=absWeek();
+ const pts=(typeof gradePts109=='function'?gradePts109(r):1)*4;
+ const graded=(typeof isGraded109=='function'?isGraded109(r):!!(r&&r.g));
+ const rankPts=i=>i==0?pts:i==1?pts*0.35:i==2?pts*0.18:0;
+ fin.forEach((f,i)=>{
+  if(!f||!f.farm)return;
+  addFame142(f.farm,0.3+rankPts(i),{start:1,win:i==0,top:i<=2});
+  if(f.bred&&i<=2){
+   if(f.bred==f.farm)addFame142(f.farm,rankPts(i)*0.3,{});
+   else addFame142(f.bred,rankPts(i)*0.5,{})}});
+ const f1=fin[0],f2=fin[1];
+ if(f1&&f2&&f1.farm&&f2.farm&&f1.farm!=f2.farm){
+  const rel=farmRel142(f1.farm,f2.farm,1);
+  if(rel){rel.rival+=graded?1.2:0.6;rel.meet++;rel.last=wk}
+  if(f1.ownerKey&&f2.ownerKey&&f1.ownerKey!=f2.ownerKey){
+   const nr=npcRel142(f1.ownerKey,f2.ownerKey,1);
+   if(nr){nr.rival+=graded?0.9:0.45;nr.meet++;nr.last=wk}}}
+ if(f1&&f1.farm){
+  const seen=new Set([f1.farm]);
+  fin.forEach(f=>{
+   if(!f||!f.farm||seen.has(f.farm))return;
+   seen.add(f.farm);
+   const rel=farmRel142(f1.farm,f.farm,1);
+   if(rel){rel.meet++;rel.friend+=0.05;rel.last=wk}})}
+ if(f1&&f1.jkKey&&f1.ownerKey&&f1.jkKey!=f1.ownerKey){
+  const nr=npcRel142(f1.jkKey,f1.ownerKey,1);
+  if(nr){nr.friend+=0.6;nr.meet++;nr.last=wk}}}
+const rrrPrev142=recordRaceResult15;
+recordRaceResult15=function(card,orderNos,scratchedNos,betResults){
+ const r=rrrPrev142.apply(this,arguments);
+ try{
+  if(card&&Array.isArray(orderNos)&&orderNos.length&&card.field){
+   const cmode=card.mode||S.mode||'central';
+   const farmOf=e=>{
+    if(!e)return null;
+    if(e.own)return{farm:playerFarm142(),ownerKey:'me'};
+    if(e.rv==null)return null;
+    const mode=e.rv>=0?cmode:(cmode=='local'?'central':'local');
+    const idx=e.rv>=0?e.rv:-e.rv-1;
+    const pk=packOf31(mode);
+    const rv=pk&&pk.rivals&&pk.rivals[idx];
+    if(!rv)return null;
+    let ok=null;try{ok=ownerKey118(mode,rv)}catch(err){}
+    return{farm:rv.name,ownerKey:ok}};
+   const fin=[];
+   orderNos.forEach(no=>{
+    if((scratchedNos||[]).includes(no))return;
+    const e=card.field.find(x=>x.no==no);if(!e)return;
+    const fo=farmOf(e);if(!fo)return;
+    let bred=null;
+    try{
+     const h=e.own?ownHorseByKey44(e):rivalHorseByEntry44(e);
+     if(h)bred=h.bredRanch42||(e.own?null:fo.farm)}catch(err){}
+    let jk=null;
+    try{if(e.jkIdx!=null)jk=jkKey118(e.jkIdx)}catch(err){}
+    fin.push({farm:fo.farm,ownerKey:fo.ownerKey,bred,jkKey:jk})});
+   fameRace142(card.race,fin)}}catch(e){}
+ return r};
+const settlePrev142=settle;
+settle=function(r,list){
+ const res=settlePrev142.apply(this,arguments);
+ try{
+  if(r&&Array.isArray(list)&&list.length){
+   const F=ensureFame142();
+   if(F){
+    const wk=absWeek(),key='settle|'+r.n+'|'+wk;
+    const cardDone=S.stats109&&S.stats109.done&&S.stats109.done['wk|'+wk+'|'+r.n];
+    if(!F.done[key]&&!cardDone){
+     F.done[key]=1;
+     const fin=list.map(e=>{
+      const m=String(e).match(/^(.*)\((.*)\)$/);if(!m)return null;
+      const rv=(S.rivals||[]).find(v=>v.name==m[2]);if(!rv)return null;
+      const x=(rv.horses||[]).find(y=>y.n==m[1]);
+      let ok=null;try{ok=ownerKey118(S.mode||'central',rv)}catch(err){}
+      return{farm:rv.name,ownerKey:ok,
+       bred:x?(x.bredRanch42||rv.name):rv.name,jkKey:null}});
+     fameRace142(r,fin.filter(Boolean))}}}}catch(e){}
+ return res};
+/* 年度表彰: 受賞した馬の牧場へ知名度 */
+const awardsPrev142=computeAwards109;
+computeAwards109=function(){
+ const cats=awardsPrev142.apply(this,arguments);
+ try{
+  const F=ensureFame142();
+  if(F&&Array.isArray(cats)&&F.awardYear!=S.y){
+   F.awardYear=S.y;
+   cats.forEach(c=>{
+    if(!c||c.none||!c.farmName)return;
+    addFame142(c.farmName,c.cat=='年度代表馬'?30:12,{top:1})})}}catch(e){}
+ return cats};
+/* 主人公がオーナーと親しくなる動きは、人の関係性にも連動させる */
+const addFriendPrev142=addFriend118;
+addFriend118=function(key,d){
+ const v=addFriendPrev142.apply(this,arguments);
+ try{
+  if(key&&String(key).startsWith('own:')&&d>0&&ensureFame142()){
+   const nr=npcRel142('me',key,1);
+   if(nr){nr.friend+=d*0.3;nr.last=absWeek()}}}catch(e){}
+ return v};
+
+/* ---------- 4. 週ごとの知名度・関係性の更新 ---------- */
+function fameWeek142(){
+ const F=fameStore142();if(!F)return;
+ const wk=absWeek();
+ const hold={};
+ try{
+  ['central','local'].forEach(md=>{
+   let L=null;try{L=packListsV12(md)}catch(e){}
+   if(L){
+    let s=0;
+    [...(L.merit||[]),...(L.mareObjs||[]),...(L.studObjs||[])]
+     .forEach(h=>{try{s+=Math.max(0,ensurePopV12(h)-60)*0.012}catch(e){}});
+    if(s>0)hold[playerFarm142()]=(hold[playerFarm142()]||0)+s}
+   const pk=packOf31(md);
+   if(pk)(pk.rivals||[]).forEach(rv=>{
+    if(!rv||!rv.name)return;
+    let s=0;
+    [...(rv.studs||[]),...(rv.mares||[])]
+     .forEach(h=>{try{s+=Math.max(0,ensurePopV12(h)-60)*0.012}catch(e){}});
+    if(s>0)hold[rv.name]=(hold[rv.name]||0)+s})})}catch(e){}
+ Object.keys(F.farms).forEach(name=>{
+  const r=F.farms[name];if(!r)return;
+  if(hold[name])r.v=(+r.v||0)+hold[name];
+  let rate=0.004;
+  if(wk-(r.lastStart||0)>4)rate+=0.008;
+  else if(wk-(r.lastTop||0)>4)rate+=0.004;
+  r.v=Math.max(0,(+r.v||0)*(1-rate));
+  if(r.v<0.05)r.v=0});
+ ['farmRel','npcRel'].forEach(store=>{
+  Object.keys(F[store]).forEach(k=>{
+   const r=F[store][k];if(!r)return;
+   r.rival=(+r.rival||0)*0.997;r.friend=(+r.friend||0)*0.997;
+   if((+r.rival||0)<0.15&&(+r.friend||0)<0.15&&wk-(r.last||0)>24)
+    delete F[store][k]})});
+ try{
+  const farms=allFarmNames142();
+  if(farms.length>=3)for(let n=0;n<3;n++){
+   const a=farms[Math.floor(Math.random()*farms.length)];
+   const b=farms[Math.floor(Math.random()*farms.length)];
+   if(a==b)continue;
+   const rel=farmRel142(a,b,1);if(!rel)continue;
+   const toFriend=Math.random()<0.5;
+   if(toFriend)rel.friend+=0.5;else rel.rival+=0.5;
+   rel.meet=(rel.meet||0)+1;rel.last=wk;
+   const ka=ownerKeyByFarm142(a),kb=ownerKeyByFarm142(b);
+   if(ka&&kb&&ka!=kb){
+    const nr=npcRel142(ka,kb,1);
+    if(nr){if(toFriend)nr.friend+=0.3;else nr.rival+=0.3;
+     nr.meet=(nr.meet||0)+1;nr.last=wk}}}}catch(e){}
+ try{
+  const name=playerFarm142(),v=fameVal142(name);
+  const TH=[100,300,600,1000,1500,2000,3000,5000,8000,12000,20000,30000,50000];
+  let idx=0;TH.forEach((t,i)=>{if(v>=t)idx=i+1});
+  const prev=F.mile[name]||0;
+  if(idx>prev){
+   F.mile[name]=idx;
+   addNewsV12('牧場',`${name}の知名度が${TH[idx-1]}に到達`,
+    `${name}の知名度が${TH[idx-1]}に達しました。レースでの活躍や名馬の生産、人気引退馬の存在が世間に広く知られるようになっています。知名度が高いほど、引退馬を見に観光客も訪れやすくなります。`,1)}}catch(e){}
+ try{
+  const ks=Object.keys(F.done);
+  if(ks.length>300)ks.slice(0,ks.length-300).forEach(k=>delete F.done[k])}catch(e){}}
+function fameTick142(){
+ if(!S||!S.me||S.death||S.ended)return;
+ const F=ensureFame142();if(!F)return;
+ const wk=absWeek();
+ if(F.lastTick==wk)return;
+ const from=F.lastTick||wk;
+ const weeks=Math.max(0,Math.min(8,wk-from));
+ F.lastTick=wk;
+ for(let i=0;i<weeks;i++)fameWeek142()}
+
+/* ---------- 5. 来場者数の見直し ---------- */
+const tourismCalcPrev142=tourismCalcV12;
+tourismCalcV12=function(mode){
+ const c=tourismCalcPrev142.apply(this,arguments);
+ try{
+  if(!ensureFame142())return c;
+  const fame=fameVal142(playerFarm142());
+  const fmul=fameMul142(fame);
+  c.fame142=Math.round(fame);c.fameMul142=fmul;
+  /* 追悼来場(続き版88)にも知名度倍率を掛ける */
+  const mv0=c.memorialVisitors||0;
+  if(mv0>0){
+   const mv=Math.round(mv0*fmul);
+   const adm0=c.memorialAdmission||0;
+   const adm=mv0>0?Math.round(adm0*mv/mv0):0;
+   c.visitors=(c.visitors||0)-mv0+mv;
+   c.admission=(c.admission||0)-adm0+adm;
+   c.total=(c.total||0)-adm0+adm;
+   c.memorialVisitors=mv;c.memorialAdmission=adm}
+  const base=(c.visitors||0)-(c.memorialVisitors||0);
+  if((c.meritScore||0)>0){
+   const fac=packField(mode,'fac')||{};
+   const lvf=k=>fac[k]||0;
+   const facMul=0.55+lvf('見学デッキ')*0.35+lvf('功労馬厩舎')*0.32
+    +lvf('記念館')*0.28+lvf('カフェ')*0.08;
+   const season=1+0.25*Math.sin((S.m-1)/12*Math.PI*2);
+   const eff=100*(1-Math.exp(-(c.meritScore||0)/100));
+   let nv=eff*5*facMul*season*fmul;
+   nv=Math.round(950*Math.tanh(nv/950));
+   const ratio=base>0?nv/base:0;
+   const baseAdm=(c.admission||0)-(c.memorialAdmission||0);
+   const newAdm=Math.round(nv*(c.ticket||800)/10000);
+   c.admission=newAdm+(c.memorialAdmission||0);
+   c.total=(c.total||0)+(newAdm-baseAdm);
+   if(c.goods){
+    const ng=Math.round(c.goods*ratio);
+    c.total=(c.total||0)+(ng-c.goods);c.goods=ng;
+    c.goodsDetail=(c.goodsDetail||[]).map(g=>({...g,
+     units:Math.round((g.units||0)*ratio),
+     income:Math.round((g.income||0)*ratio)}))}
+   if(c.lodging){
+    const cap=c.lodgeCap||Infinity;
+    const guests=Math.min(Math.round((c.lodgeGuests||0)*ratio),cap);
+    const nl=Math.round(guests*(c.lodgePrice||0)/10000);
+    c.total=(c.total||0)+(nl-c.lodging);
+    c.lodging=nl;c.lodgeGuests=guests}
+   c.visitors=nv+(c.memorialVisitors||0)}}catch(e){}
+ return c};
+
+/* ---------- 6. 表示 ---------- */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.flist142{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px}
+.frow142{display:flex;align-items:center;gap:8px;padding:3px 6px;border:1px solid var(--line);border-radius:8px;font-size:12px}
+.frow142 b{flex:1;min-width:0;word-break:break-all}
+.frow142.me142{border-color:var(--main);font-weight:bold}
+.fameRow142{margin-top:4px}
+</style>`);
+let fameCenter142=null;
+let fameNames142=[];
+let fameNodes142=[];
+window.fameCenterSet142=i=>{
+ const n=fameNames142[i];if(n){fameCenter142=n;draw()}};
+window.fameNode142=i=>{
+ const n=fameNodes142[i];if(n){fameCenter142=n;draw()}};
+function fameGraphHtml142(center){
+ const F=fameStore142();if(!F)return '';
+ const rels=Object.values(F.farmRel||{})
+  .filter(r=>r&&(r.a==center||r.b==center))
+  .map(r=>({other:r.a==center?r.b:r.a,
+   rival:+r.rival||0,friend:+r.friend||0,meet:r.meet||0}))
+  .filter(x=>x.rival+x.friend>=0.5||x.meet>=3)
+  .sort((a,b)=>(b.rival+b.friend)-(a.rival+a.friend)).slice(0,10);
+ fameNodes142=rels.map(x=>x.other);
+ if(!rels.length)
+  return '<small>この牧場と関係のある牧場はまだありません。同じレースで上位を争うと関係が生まれます。</small>';
+ const W=300,H=240,cx=150,cy=120;
+ const lines=[],nodes=[];
+ rels.forEach((x,i)=>{
+  const ang=(Math.PI*2*i/rels.length)-Math.PI/2;
+  const x1=cx+112*Math.cos(ang),y1=cy+84*Math.sin(ang);
+  const col=x.rival>=x.friend?'#7d3c98':'#2471a3';
+  const wdt=1+Math.min(4,(x.rival+x.friend)*0.35);
+  lines.push(`<line x1="${cx}" y1="${cy}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${col}" stroke-width="${wdt.toFixed(1)}"${x.rival+x.friend<1.5?' stroke-dasharray="5 4"':''}/>`);
+  nodes.push(`<div class="relNode124" style="left:${(x1/W*100).toFixed(1)}%;top:${(y1/H*100).toFixed(1)}%" onclick="fameNode142(${i})">${esc(x.other)}<small>${relLabel142(x)}・知名度 ${fameShort142(x.other)}</small></div>`)});
+ return `<div class="relChartBox124"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${lines.join('')}</svg>`
+  +`<div class="relCenter124" style="left:50%;top:50%">${esc(center)}<small>知名度 ${fameText142(center)}</small></div>${nodes.join('')}</div>`}
+function fameBoardHtml142(){
+ const F=fameStore142();if(!F)return '';
+ const me=playerFarm142();
+ const names=allFarmNames142();
+ fameNames142=names;
+ const center=(fameCenter142&&names.includes(fameCenter142))?fameCenter142:me;
+ const rows=names.map(n=>({n,v:fameVal142(n)})).sort((a,b)=>b.v-a.v);
+ const myRank=rows.findIndex(r=>r.n==me);
+ const rankHtml=rows.slice(0,12).map((r,i)=>
+  `<div class="frow142${r.n==me?' me142':''}"><span>${i+1}位</span><b>${esc(r.n)}</b><span>${fameTitle142(r.v)} ${Math.round(r.v).toLocaleString()}</span></div>`).join('')
+  +(myRank>=12?`<div class="frow142 me142"><span>${myRank+1}位</span><b>${esc(me)}</b><span>${fameShort142(me)}</span></div>`:'');
+ const pairHtml=(store,fmt)=>Object.values(F[store]||{})
+  .filter(r=>r&&(+r.rival||0)+(+r.friend||0)>=1.5)
+  .sort((a,b)=>((+b.rival||0)+(+b.friend||0))-((+a.rival||0)+(+a.friend||0)))
+  .slice(0,8)
+  .map(r=>`<div class="frow142"><span>${fmt(r)}</span><b>${relLabel142(r)}</b><span>因縁${(+r.rival||0).toFixed(1)}・友好${(+r.friend||0).toFixed(1)}</span></div>`).join('');
+ const farmPairs=pairHtml('farmRel',r=>`${esc(r.a)} × ${esc(r.b)}`);
+ const npcPairs=pairHtml('npcRel',r=>`${esc(personName142(r.a))} × ${esc(personName142(r.b))}`);
+ return `<div class="c" id="fameBoard142"><b>牧場の知名度ランキング</b>
+ <small>知名度に上限はありません。レースの出走・勝利(重賞ほど大きい)、自家生産馬の活躍、年度表彰、人気引退馬の保有で上がり、活動が止まると少しずつ下がります。知名度が高いほど観光客が訪れやすくなります。</small>
+ <div class="flist142">${rankHtml}</div>
+ <b>牧場・人の関係図</b>
+ <small>中心の牧場を選ぶと、その牧場と関係の深い牧場が表示されます。紫の線は因縁、青の線は友好です。周りの牧場を押すと中心が移ります。</small>
+ <div class="r">${names.map((n,i)=>`<button class="${n==center?'':'o'}" onclick="fameCenterSet142(${i})">${esc(n)}</button>`).join('')}</div>
+ ${fameGraphHtml142(center)}
+ <b>関係の強い牧場ペア</b>
+ <div class="flist142">${farmPairs||'<small>まだ目立った関係はありません。同じレースで1・2着を争うと因縁が深まります。</small>'}</div>
+ <b>関係の強い人のペア</b>
+ <div class="flist142">${npcPairs||'<small>まだ目立った関係はありません。オーナー同士の対決や、騎手の勝利などで関係が動きます。</small>'}</div></div>`}
+function inject142(){
+ if(!S||!S.me||S.death||S.ended||(S.ui&&S.ui.title))return;
+ if(!ensureFame142())return;
+ try{fameTick142()}catch(e){}
+ const app=$('app');if(!app)return;
+ try{
+  const tc=app.querySelector('#tourismCard');
+  if(tc&&!tc.querySelector('.fameRow142')){
+   const fame=fameVal142(playerFarm142());
+   const div=document.createElement('div');
+   div.className='fameRow142';
+   div.innerHTML=`<small>牧場の知名度 <b>${fameText142(playerFarm142())}</b>(来場者への知名度倍率 ×${fameMul142(fame).toFixed(2)})。レースでの活躍や名馬の生産で上がり、静かになると少しずつ下がります</small>`;
+   tc.appendChild(div)}}catch(e){}
+ if(tab==5){
+  try{
+   const names=new Set(allFarmNames142());
+   const me=playerFarm142();
+   app.querySelectorAll('.c').forEach(card=>{
+    if(card.id=='fameBoard142')return;
+    const b=card.querySelector(':scope > b');
+    if(!b)return;
+    const name=b.textContent.trim();
+    if(!names.has(name)||name==me||card.querySelector('.fameRow142'))return;
+    const rel=farmRel142(me,name,0);
+    const div=document.createElement('div');
+    div.className='fameRow142';
+    div.innerHTML=`<small>知名度 <b>${fameText142(name)}</b>`
+     +(rel?`・自牧場との関係: ${relLabel142(rel)}(因縁${(+rel.rival||0).toFixed(1)}・友好${(+rel.friend||0).toFixed(1)}・対戦/対面${rel.meet||0}回)`:'・自牧場との関係: 面識なし')
+     +'</small>';
+    const small=card.querySelector(':scope > small');
+    if(small)small.after(div);else card.appendChild(div)})}catch(e){}
+  try{
+   if(!app.querySelector('#fameBoard142')){
+    const first=app.querySelector('.c');
+    if(first){
+     const div=document.createElement('div');
+     div.innerHTML=fameBoardHtml142();
+     if(div.firstElementChild)
+      first.parentNode.insertBefore(div.firstElementChild,first)}}}catch(e){}}}
+/* 用語辞典へ追加 */
+try{
+ const mc=(typeof GLOSSARY46!='undefined'?GLOSSARY46:[]).find(([c])=>c=='経営・取引');
+ if(mc){
+  if(!mc[1].some(([t])=>t=='牧場の知名度'))
+   mc[1].push(['牧場の知名度','全ての牧場が持つ評判の蓄積で、上限はありません。レースに出走すると少し、勝つと大きく(重賞やG1ほど大きい)上がり、自家生産馬が活躍すると生産牧場にも入ります。年度表彰や人気引退馬の保有でも溜まりますが、出走も生産も止まると少しずつ減っていきます。知名度が高いほど観光客が訪れやすくなります。表示は称号(無名・知る人ぞ知る・地域の顔・全国区・名門・一流牧場・超名門・伝説的牧場の8段階)＋数値＋全牧場の中での順位で、概要の基本情報やライバルタブで確認できます']);
+  if(!mc[1].some(([t])=>t=='牧場・人の関係性'))
+   mc[1].push(['牧場・人の関係性','牧場同士、人同士の因縁と友好です。同じレースで1・2着を争うと因縁が深まり、同じ舞台に出続けると友好も育ちます。オーナー同士や騎手とオーナーの関係も連動し、NPC同士の関係も週ごとに少しずつ動きます。ライバルタブの「牧場・人の関係図」で確認できます'])}}catch(e){}
+function applyVer142(){
+ try{pdVer86(VERSION_V142,CHANGELOG_V142,1)}catch(e){}}
+const drawPrev142=draw;
+draw=function(){
+ const r=drawPrev142.apply(this,arguments);
+ try{inject142()}catch(e){}
+ try{applyVer142()}catch(e){}
+ return r};
+applyVer142();
+try{requestAnimationFrame(()=>{applyVer142();
+ requestAnimationFrame(applyVer142)})}catch(e){}
+try{window.addEventListener('load',applyVer142)}catch(e){}
+window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window.__v142.VERSION_B142)||'raceB-1'};
+</script>
 </body></html>
