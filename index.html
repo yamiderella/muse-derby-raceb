@@ -2346,15 +2346,14 @@ window.talkSecretary=()=>{
 const canMarryPrevV6=canMarry;
 canMarry=()=>{const[ok,why]=canMarryPrevV6();if(!ok)return[ok,why];
  const v=friendship();
- if(v<=80)return[false,`秘書との友好度が80を超えると結婚できます(現在${v}・あと${81-v})`];
+ if(v<=80)return[false,`秘書との友好度が80を超えると結婚できます(現在${Math.floor(v)}・あと${Math.ceil(81-v)})`];
  return[true,'']};
 
-/* v0.111.0: 結婚の前段階「付き合う」と、プロポーズ制の結婚。
-   付き合う: 友好度50以上で可能(サンドボックスでは友好度不問)。
-   プロポーズ: 交際中のみ可能。成功率は友好度で上がる
-   成功率 = 30 + (友好度-50)×1.4 [%](友好度50で30%、65で51%、
-   80で72%、90で86%、100で100%。サンドボックスでは100%)。
-   失敗したら友好度-3、4週間は再挑戦できない */
+/* v0.111.0で導入、v0.115.0で条件と成功率を変更: 結婚の前段階「付き合う」と、プロポーズ制の結婚。
+   付き合う: 友好度70以上で可能(サンドボックスでは友好度不問)。
+   プロポーズ: 交際中かつ友好度90以上で可能。成功率は友好度で上がる
+   成功率 = 80 + (友好度-90)×2 [%](友好度90で80%、95で90%、100で100%。サンドボックスでは100%)。
+   失敗したら友好度-2、4週間は再挑戦できない */
 function datingSec111(){
  ensureFriendship();
  return !!(S.datingSecKey111&&S.datingSecKey111==secKey()
@@ -2365,7 +2364,7 @@ function canDate111(){
   return[false,'既に他の秘書と付き合っています'];
  if(typeof sandbox23=='function'&&sandbox23())return[true,''];
  const v=friendship();
- if(v<50)return[false,`友好度が50以上で付き合えます(現在${v}・あと${50-v})`];
+ if(v<70)return[false,`友好度が70以上で付き合えます(現在${Math.floor(v)}・あと${Math.ceil(70-v)})`];
  return[true,'']}
 window.startDating111=()=>{
  const[ok,why]=canDate111();
@@ -2374,7 +2373,7 @@ window.startDating111=()=>{
  say(currentStaff('sc').name+'と付き合うことになりました');
  save();draw()};
 const proposeRate111=v=>(typeof sandbox23=='function'&&sandbox23())
- ?100:Math.min(100,Math.round(30+(Math.max(50,v)-50)*1.4));
+ ?100:Math.min(100,Math.round(80+(v-90)*2));
 window.propose111=()=>{
  if(!datingSec111()){
   say('プロポーズは、付き合っている秘書にだけできます');save();return draw()}
@@ -2384,7 +2383,11 @@ window.propose111=()=>{
  if((S.proposeCool111||0)>wk){
   say(`プロポーズはあと${S.proposeCool111-wk}週間待ってからにしましょう`);
   save();return draw()}
- const v=friendship(),rate=proposeRate111(v),sec=currentStaff('sc');
+ const v=friendship();
+ if(!(typeof sandbox23=='function'&&sandbox23())&&v<90){
+  say(`プロポーズは友好度90以上でできます(現在${Math.floor(v)}・あと${Math.ceil(90-v)})`);
+  save();return draw()}
+ const rate=proposeRate111(v),sec=currentStaff('sc');
  if(Math.random()*100<rate){
   S.spouse={name:sec.name,sex:sec.sex,bym:curYM()-sec.age*12,
    byd:1+hashS(sec.name)%28,secIndex:S.sc,alive:true,marriedYM:curYM()};
@@ -2393,8 +2396,8 @@ window.propose111=()=>{
   save();draw()}
  else{
   S.proposeCool111=wk+4;
-  S.friend[secKey()]=Math.max(0,v-3);
-  say(`${sec.name}へのプロポーズは受け入れられませんでした(成功率${rate}%・友好度-3)。4週間後にまた挑戦できます`);
+  S.friend[secKey()]=Math.max(0,Math.round((v-2)*100)/100);
+  say(`${sec.name}へのプロポーズは受け入れられませんでした(成功率${rate}%)。4週間後にまた挑戦できます`);
   save();draw()}};
 
 let itemSub=0,shopSort='price1';
@@ -2453,9 +2456,10 @@ function marriageButtonHtml(){
  if(datingSec111()){
   const v=friendship(),rate=proposeRate111(v),wk=absWeek();
   const cool=(S.proposeCool111||0)-wk;
-  return`<div class="r"><button ${cool>0?'disabled':''} onclick="propose111()">プロポーズする</button><small>${esc(sec.name)}と付き合っています。プロポーズ成功率 ${rate}%(友好度${v})${cool>0?`・あと${cool}週間はプロポーズできません`:''}</small></div>`}
+  const canP=(typeof sandbox23=='function'&&sandbox23())||v>=90;
+  return`<div class="r"><button ${cool>0||!canP?'disabled':''} onclick="propose111()">プロポーズする</button><small>${esc(sec.name)}と付き合っています。${canP?`プロポーズ成功率 ${rate}%(友好度${Math.floor(v)})`:`プロポーズは友好度90以上でできます(現在${Math.floor(v)}・あと${Math.ceil(90-v)})`}${cool>0?`・あと${cool}週間はプロポーズできません`:''}</small></div>`}
  const[ok,why]=canDate111();
- return`<div class="r"><button ${ok?'':'disabled'} onclick="startDating111()">付き合う</button><small>${ok?'友好度が50以上あります。付き合った後、プロポーズして許諾されると結婚できます':why}</small></div>`}
+ return`<div class="r"><button ${ok?'':'disabled'} onclick="startDating111()">付き合う</button><small>${ok?'友好度が70以上あります。付き合った後、友好度90以上でプロポーズでき、許諾されると結婚できます':why}</small></div>`}
 function employedStaffCard(label,role){
  const p=currentStaff(role);
  return`<div class="c staffcur"><b>${label}: ${esc(p.name)}</b> ${p.sex}・${p.age}歳 <b>(雇用中)</b>
@@ -2496,16 +2500,16 @@ function familySecHtml(){
  const owned=ITEMS.filter(x=>S.inventory[x.id]>0);
  let h=`<h2>家族・秘書</h2><div class="c"><b>秘書 ${esc(sec.name)}</b> ${sec.sex}・${sec.age}歳
  <small>${esc(sec.desc||'')}</small>
- <div><small>友好度 ${v}/100(${friendStage(v)})。友好度50以上で付き合え、付き合った後にプロポーズして許諾されると結婚できます。</small>
- <div class="friendbar"><b style="width:${v}%"></b></div></div>
+ <div><small>友好度 ${Math.floor(v)}/100(${friendStage(v)})。友好度70以上で付き合え、付き合った後に友好度90以上でプロポーズでき、許諾されると結婚できます。</small>
+ <div class="friendbar"><b style="width:${Math.floor(v)}%"></b></div></div>
  <small>好みの手がかり: ${CAT_HINT[p.likes[0]]}。${CAT_HINT[p.likes[1]]}かもしれません。${CAT_HINT_BAD[p.dislike]}。</small>
- <small>${nextGiftText()}。好きなモノは友好度+1〜+12、嫌いなモノは-3〜-8、どちらでもないモノは+1です。</small>
+ <small>${nextGiftText()}。好きなモノは友好度+2〜+4、嫌いなモノは-2〜-4、どちらでもないモノは少しだけ上がります。</small>
  ${S.lastGiftText?`<small>${esc(S.lastGiftText)}</small>`:''}
- <div class="r"><button ${S.lastTalkWeek==absWeek()?'disabled':''} onclick="talkSecretary()">話しかける${S.lastTalkWeek==absWeek()?'(今週は話しました)':'(友好度+1)'}</button></div>
+ <div class="r"><button ${S.lastTalkWeek==absWeek()?'disabled':''} onclick="talkSecretary()">話しかける${S.lastTalkWeek==absWeek()?'(今週は話しました)':''}</button></div>
  <h2>プレゼントを渡す</h2>
  ${owned.length?owned.map(x=>`<div class="r"><span>${x.n}(${x.cat})×${S.inventory[x.id]}</span><button ${S.w==1&&S.lastGiftYM!=curYM()?'':'disabled'} onclick="giveGift('${x.id}')">贈る</button></div>`).join('')
   :'<small>保有アイテムがありません。「アイテム」タブのショップで購入できます。</small>'}
- <small>${datingSec111()?`${esc(sec.name)}と付き合っています。プロポーズはスタッフタブの雇用中秘書カードからできます(成功率 ${proposeRate111(v)}%)`:`交際・結婚: ${canDate111()[0]?'友好度が50以上あります。「付き合う」ボタンはスタッフタブの雇用中秘書カードにあります':canDate111()[1]}`}</small></div>`;
+ <small>${datingSec111()?`${esc(sec.name)}と付き合っています。プロポーズはスタッフタブの雇用中秘書カードからできます(成功率 ${proposeRate111(v)}%)`:`交際・結婚: ${canDate111()[0]?'友好度が70以上あります。「付き合う」ボタンはスタッフタブの雇用中秘書カードにあります':canDate111()[1]}`}</small></div>`;
  h+='<h2>家族・子孫</h2>'+familyHtml();
  return h}
 
@@ -39791,11 +39795,11 @@ function friendVal118(key){
  if(!key)return 0;
  try{ensureFriend118()}catch(e){}
  const v=S&&S.friend?+S.friend[key]:0;
- return isFinite(v)?Math.max(0,Math.min(100,v)):0}
+ return isFinite(v)?Math.max(0,Math.min(100,Math.round(v*100)/100)):0}
 function addFriend118(key,d){
  if(!key)return 0;
  ensureFriend118();
- const v=Math.max(0,Math.min(100,friendVal118(key)+(d||0)));
+ const v=Math.max(0,Math.min(100,Math.round((friendVal118(key)+(d||0))*100)/100));
  S.friend[key]=v;return v}
 function friendStage118(v){
  return v>80?'特別な関係':v>65?'信頼している':v>50?'親しい'
@@ -39876,12 +39880,13 @@ function giftEffect118(item,key){
  const tend=item.tend||'C';
  const mismatch=(tend=='F'&&sex=='男')||(tend=='M'&&sex=='女');
  let delta,kind;
- if(p.likes.includes(item.cat)){delta=item.up;kind='like'}
- else if(p.dislike==item.cat){delta=-item.down;kind='dislike'}
- else{delta=1;kind='neutral'}
+ const upT115=item.up>=10?4:item.up>=8?3:2,downT115=item.down>=7?4:item.down>=5?3:2;
+ if(p.likes.includes(item.cat)){delta=upT115;kind='like'}
+ else if(p.dislike==item.cat){delta=-downT115;kind='dislike'}
+ else{delta=0.5;kind='neutral'}
  if(mismatch){
-  if(kind=='like'){delta=Math.max(1,Math.ceil(delta/2));kind='likeHalf'}
-  else if(kind=='neutral'){delta=-Math.max(1,Math.ceil(item.down/2));kind='off'}}
+  if(kind=='like'){delta=upT115/2;kind='likeHalf'}
+  else if(kind=='neutral'){delta=-downT115/2;kind='off'}}
  return {delta,kind}}
 giftEffect=function(item,key){return giftEffect118(item,key||secKey())};
 const REACTION118={like:'とても喜んでいます',
@@ -39900,7 +39905,7 @@ window.talkTo118=function(pi){
  if(S.talkWk118[key]==absWeek()){
   say('今週はもう話しました');save();return draw()}
  S.talkWk118[key]=absWeek();
- const v=addFriend118(key,1);
+ const v=addFriend118(key,0.5);
  const person=personOf118(key),name=person?person.name:'相手';
  const p=personPrefs118(key);
  const lines=[
@@ -39909,7 +39914,7 @@ window.talkTo118=function(pi){
   `${name}「${CAT_HINT_BAD[p.dislike]||'そのあたりは少し苦手'}ので、そのあたりは少し苦手です」`,
   `${name}「馬たちの様子、よく見ていますね」`];
  S.lastGiftText=lines[Math.abs(hashS(key+absWeek()))%lines.length]
-  +`(友好度+1・現在${v})`;
+  +`(現在${Math.floor(v)})`;
  say(S.lastGiftText);save();draw()};
 window.toggleGift118=function(pi){
  const key=PERSONS118[pi];if(!key)return;
@@ -39927,7 +39932,7 @@ window.giveGift118=function(id,pi){
  S.inventory[id]--;S.giftYM118[key]=curYM();
  if(key==secKey())S.lastGiftYM=curYM();
  const v=addFriend118(key,eff.delta);
- S.lastGiftText=`${person?person.name:'相手'}に${item.n}を渡しました。${REACTION118[eff.kind]}。友好度 ${eff.delta>=0?'+':''}${eff.delta}(現在${v})`;
+ S.lastGiftText=`${person?person.name:'相手'}に${item.n}を渡しました。${REACTION118[eff.kind]}。友好度は現在${Math.floor(v)}です`;
  say(S.lastGiftText);save();draw()};
  
 window.giveGift=function(id){
@@ -39939,7 +39944,7 @@ window.giveGift=function(id){
  const eff=giftEffect118(item,key),sec=currentStaff('sc');
  S.inventory[id]--;S.giftYM118[key]=curYM();S.lastGiftYM=curYM();
  const v=addFriend118(key,eff.delta);
- S.lastGiftText=`${sec.name}に${item.n}を渡しました。${REACTION118[eff.kind]}。友好度 ${eff.delta>=0?'+':''}${eff.delta}(現在${v})`;
+ S.lastGiftText=`${sec.name}に${item.n}を渡しました。${REACTION118[eff.kind]}。友好度は現在${Math.floor(v)}です`;
  say(S.lastGiftText);save();draw()};
 nextGiftText=function(){
  try{ensureFriend118();
@@ -39953,7 +39958,7 @@ window.talkSecretary=function(){
  if(S.talkWk118[key]==absWeek()||S.lastTalkWeek==absWeek()){
   say('今週はもう話しました');save();return draw()}
  S.talkWk118[key]=absWeek();S.lastTalkWeek=absWeek();
- const v=addFriend118(key,1);
+ const v=addFriend118(key,0.5);
  const sec=currentStaff('sc'),p=personPrefs118(key);
  const lines=[
   `${sec.name}「${CAT_HINT[p.likes[0]]||'最近は調子が良さそう'}んです」`,
@@ -39961,7 +39966,7 @@ window.talkSecretary=function(){
   `${sec.name}「${CAT_HINT_BAD[p.dislike]||'そのあたりは少し苦手'}ので、そのあたりは少し苦手です」`,
   `${sec.name}「馬たちの様子、よく見ていますね」`];
  S.lastGiftText=lines[Math.abs(hashS(key+absWeek()))%lines.length]
-  +`(友好度+1・現在${v})`;
+  +`(現在${Math.floor(v)})`;
  say(S.lastGiftText);save();draw()};
  
 function giftPickerHtml118(key,pi){
@@ -39977,9 +39982,9 @@ function personRow118(key,extraHtml){
  const pi=PERSONS118.length;PERSONS118.push(key);
  const v=friendVal118(key);
  const talked=S.talkWk118&&S.talkWk118[key]==absWeek();
- let h=`<div class="friendRow118"><small>友好度 ${v}/100(${friendStage118(v)})</small>`
-  +`<div class="friendbar"><b style="width:${v}%"></b></div>`
-  +`<div class="r"><button ${talked?'disabled':''} onclick="talkTo118(${pi})">話しかける${talked?'(今週は話しました)':'(友好度+1)'}</button>`
+ let h=`<div class="friendRow118"><small>友好度 ${Math.floor(v)}/100(${friendStage118(v)})</small>`
+  +`<div class="friendbar"><b style="width:${Math.floor(v)}%"></b></div>`
+  +`<div class="r"><button ${talked?'disabled':''} onclick="talkTo118(${pi})">話しかける${talked?'(今週は話しました)':''}</button>`
   +`<button class="o" onclick="toggleGift118(${pi})">プレゼント</button></div>`;
  if(giftOpen118===key)h+=giftPickerHtml118(key,pi);
  if(extraHtml)h+=extraHtml;
@@ -40093,7 +40098,7 @@ recordRaceResult15=function(card,orderNos,scratchedNos,betResults){
    field.filter(e=>e.own).forEach(e=>{
     if(e.jkIdx==null)return;
     const key=jkKey118(e.jkIdx);if(!key)return;
-    if(first&&first.no==e.no)addFriend118(key,graded?3:1)});
+    if(first&&first.no==e.no)addFriend118(key,graded?1.2:0.4)});
    const farmOf=e=>{
     if(!e||e.own||e.rv==null)return null;
     const cmode=card.mode||S.mode||'central';
@@ -40104,11 +40109,11 @@ recordRaceResult15=function(card,orderNos,scratchedNos,betResults){
     return rv?{mode,rv}:null};
    const f1=farmOf(first),f2=farmOf(second);
    if(f1&&f2&&f1.rv===f2.rv)
-    addFriend118(ownerKey118(f1.mode,f1.rv),2);
+    addFriend118(ownerKey118(f1.mode,f1.rv),0.8);
    else if(f1&&second&&second.own)
-    addFriend118(ownerKey118(f1.mode,f1.rv),1);
+    addFriend118(ownerKey118(f1.mode,f1.rv),0.4);
    else if(f2&&first&&first.own)
-    addFriend118(ownerKey118(f2.mode,f2.rv),1);
+    addFriend118(ownerKey118(f2.mode,f2.rv),0.4);
   }}catch(e){}
  return r};
  
@@ -40123,7 +40128,7 @@ act=function(a){
    if(before!=null&&now!=before&&S.friendMonth118!=now){
     S.friendMonth118=now;
     ['sc','tr','mg'].forEach(role=>{
-     try{addFriend118(staffKey118(role),1)}catch(e){}});
+     try{addFriend118(staffKey118(role),0.25)}catch(e){}});
    }}}catch(e){}
  return r};
  
@@ -44074,7 +44079,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.114.0';
+const VERSION_V141='0.115.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -46544,8 +46549,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.114.0';
+const VERSION_V143='0.115.0';
 const CHANGELOG_V143=[
+ {v:'0.115.0',items:['友好度を小数で計算するようにしました。表示は整数だけです','友好度の上がり下がりの幅を全体的に見直しました。話しかける・プレゼント・雇用中の月々の上昇・騎手やライバル牧場オーナーとの交流が対象で、プレゼントは好きなモノで+2〜+4、嫌いなモノで-2〜-4です','秘書と付き合えるのは友好度70以上、プロポーズは友好度90以上に変更しました。プロポーズ成功率は90で80%、100で100%です']},
  {v:'0.114.0',items:['「はじめから」で新しく始めたとき、自牧場の知名度が初期の馬に関わらず0から始まるようにしました。既存セーブの知名度はそのままです','血統画面と偉業画面のタブを、中央／地方の切り替えと同じ横長の形にしました']},
  {v:'0.113.3',items:['タイトル画面のボタンを「はじめから」「つづきから」のひらがな表記に変更しました','ゲーム内容・数値に変更はありません']},
  {v:'0.113.2',items:['タイトル画面の下部に表示されるバージョン表記が古い版のままになっていたのを、現在の版に直しました','ゲーム内容・数値に変更はありません']},
