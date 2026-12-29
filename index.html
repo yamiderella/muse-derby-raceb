@@ -46519,5 +46519,333 @@ try{requestAnimationFrame(()=>{applyVer142();
  requestAnimationFrame(applyVer142)})}catch(e){}
 try{window.addEventListener('load',applyVer142)}catch(e){}
 window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window.__v142.VERSION_B142)||'raceB-1'};
+
+/* ===== 続き版143: v0.113.0 保留7件の実装 =====
+   1) 知名度ランキングをメディア欄「偉業」の中へ移し、偉業欄に
+      「偉業」「知名度」の内側タブを作る(知名度側にランキング)。
+   2) ライバル牧場カードのプレゼントボタンの横に「関係性」ボタンを
+      付け、その牧場を中心に関係図タブへ飛べるようにする。
+   3) ライバルタブ内に「ライバル牧場」「関係図」のサブタブを作り、
+      牧場一覧は「ライバル牧場」側、関係図は「関係図」側へ分ける。
+   4) 関係図の中心は、馬の関係図と同じプルダウン選択方式にする。
+   5) 来場者の上限を 600×季節倍率 にする(閑散期450・平均600・
+      繁忙期750)。軟らかい上限(tanh)の基準値を差し替える。
+   6) 初期人物(スタッフ・騎手の初期名簿)の能力生成を、新人生成
+      (rookieV12)と同じ計算式に合わせる。騎手は base 58〜76、
+      スタッフは base 44〜64＋年齢補正(最大+16)、各能力は
+      base±7。一律に低くするのではなく分布を新人と同じにする。
+      名前から決定的に計算するので、選択画面の表示と開始後の
+      能力は一致する。既存セーブの人物は変えない(新規生成時のみ)。
+   7) 初期生成馬の能力付けを統一する。基準は従来のライバル生成と
+      同じ「中心値±8」(ダートはパワー+5・芝は瞬発+3)。対象は
+      カタログ繁殖馬(種牡馬・繁殖牝馬)、常時即決市場、地方市場、
+      地方パックの初期馬、月替わり市場、初期選択馬(初期保有馬の
+      候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
+      セール馬は既に同じ方式のため変更しない。
+      既存セーブの保有馬は変えない。 */
+const VERSION_V143='0.113.0';
+const CHANGELOG_V143=[
+ {v:'0.113.0',items:['牧場の知名度ランキングを、メディア欄の「偉業」の中へ移しました。偉業欄に「偉業」「知名度」のタブが付き、「知名度」側で全牧場のランキングが見られます','ライバルタブの中に「ライバル牧場」「関係図」のタブを作りました。牧場の一覧は「ライバル牧場」側、牧場・人の関係図は「関係図」側に分かれ、関係図の中心は馬の関係図と同じプルダウンで選ぶ方式になりました。各ライバル牧場のカードには、プレゼントボタンの横に「関係性」ボタンが付き、その牧場を中心に関係図へすぐ飛べます','観光の来場者の上限を600×季節倍率にしました(閑散期は450人・平均の週は600人・繁忙期は750人が目安)。育ち切った牧場ほど季節の波が出るようになります','初期人物(スタッフ・騎手の初期名簿)の能力の付け方を、新しく入ってくる新人と同じ計算式に統一しました。全員が一律に弱くなるのではなく、新人と同じ幅の中で強い人・普通の人・弱い人が混ざるようになります。既存セーブの人物の能力は変わりません','初期生成馬の能力の付け方を統一しました。カタログの繁殖馬・市場の馬など、生成経路ごとにバラバラだった付け方を「その馬の水準(中心値)±8」に揃えました(ダート向きはパワー、芝向きは瞬発力に少し寄ります)。既存セーブの保有馬の能力は変わりません']},
+ ...CHANGELOG_V142];
+
+/* ---------- 5. 来場者上限 600×季節倍率 ---------- */
+const tourismCalcPrev143=tourismCalcV12;
+tourismCalcV12=function(mode){
+ const c=tourismCalcPrev143.apply(this,arguments);
+ try{
+  if(c&&(c.meritScore||0)>0){
+   const fmul=(c.fameMul142!=null)?c.fameMul142
+    :fameMul142(fameVal142(playerFarm142()));
+   const fac=packField(mode,'fac')||{};
+   const lvf=k=>fac[k]||0;
+   const facMul=0.55+lvf('見学デッキ')*0.35+lvf('功労馬厩舎')*0.32
+    +lvf('記念館')*0.28+lvf('カフェ')*0.08;
+   const season=1+0.25*Math.sin((S.m-1)/12*Math.PI*2);
+   const eff=100*(1-Math.exp(-(c.meritScore||0)/100));
+   const raw=eff*5*facMul*season*fmul;
+   const cap=600*season;
+   const nv=Math.round(cap*Math.tanh(raw/cap));
+   c.visitorCap143=Math.round(cap);
+   const mv=c.memorialVisitors||0;
+   const base=(c.visitors||0)-mv;
+   if(base>0&&nv!=base){
+    const ratio=nv/base;
+    const baseAdm=(c.admission||0)-(c.memorialAdmission||0);
+    const newAdm=Math.round(nv*(c.ticket||800)/10000);
+    c.admission=newAdm+(c.memorialAdmission||0);
+    c.total=(c.total||0)+(newAdm-baseAdm);
+    if(c.goods){
+     const ng=Math.round(c.goods*ratio);
+     c.total=(c.total||0)+(ng-c.goods);c.goods=ng;
+     c.goodsDetail=(c.goodsDetail||[]).map(g=>({...g,
+      units:Math.round((g.units||0)*ratio),
+      income:Math.round((g.income||0)*ratio)}))}
+    if(c.lodging){
+     const capL=c.lodgeCap||Infinity;
+     const guests=Math.min(Math.round((c.lodgeGuests||0)*ratio),capL);
+     const nl=Math.round(guests*(c.lodgePrice||0)/10000);
+     c.total=(c.total||0)+(nl-c.lodging);
+     c.lodging=nl;c.lodgeGuests=guests}
+    c.visitors=nv+mv}}
+ }catch(e){}
+ return c};
+
+/* ---------- 6. 初期人物の能力を新人と同じ計算式に ---------- */
+function rookieStats143(kind,name,age){
+ /* ハッシュは32bit整数演算(rivalHash82)を使う。hashS は長い文字列で
+    浮動小数点の桁落ちを起こし、末尾の番号違いが消えて4能力が
+    全て同じ値になってしまうため */
+ const h1=rivalHash82(String(name)+'|r143|'+kind);
+ let base;
+ if(kind=='jk')base=58+(h1%19);
+ else base=Math.round(44+(h1%21)
+  +Math.min(16,Math.max(0,((+age||30)-26)*0.7)));
+ return [0,1,2,3].map(i=>clampStat(base
+  +((rivalHash82(String(name)+'|r143|'+kind+'|'+i)%15)-7)))}
+const catalogStaffStatsPrev143=catalogStaffStats;
+catalogStaffStats=(role,x)=>{
+ try{
+  if(S&&S.me&&S.peopleV12&&x){
+   if(x.pid){
+    const p=S.peopleV12.staff[role].find(q=>q.id==x.pid);
+    if(p)return[...p.stats]}
+   const p=S.peopleV12.staff[role].find(q=>q.name==x[0]);
+   if(p)return[...p.stats]}
+ }catch(e){}
+ if(!x||x[0]==null)return catalogStaffStatsPrev143(role,x);
+ return rookieStats143(role,x[0],+x[2])};
+const initPeoplePrev143=initPeopleV12;
+initPeopleV12=function(force){
+ const had=!!(typeof S!='undefined'&&S&&S.peopleV12);
+ const r=initPeoplePrev143.apply(this,arguments);
+ try{
+  if(!had&&S&&S.peopleV12){
+   const P=S.peopleV12;
+   ['sc','tr','mg'].forEach(role=>(P.staff[role]||[]).forEach(p=>{
+    p.stats=rookieStats143(role,p.name,S.y-p.birthY)}));
+   ['central','local'].forEach(md=>(P.jockeys[md]||[]).forEach(p=>{
+    p.stats=rookieStats143('jk',p.name,S.y-p.birthY);
+    if(p.base!=null)p.base=p.stats[0]}));
+   try{syncPeopleArraysV12()}catch(e){}}
+ }catch(e){}
+ return r};
+
+/* ---------- 7. 初期生成馬の能力付け統一 ---------- */
+function uniReroll143(h,det){
+ if(!h||typeof h.sp!='number')return h;
+ const center=Math.round(avg9(h));
+ if(det){
+  const o=rivalStats(String(h.n||'')+'#uni143',center,null);
+  STAT.forEach(([k])=>{h[k]=o[k]})}
+ else{
+  STAT.forEach(([k])=>{h[k]=clampStat(center+I(-8,8))});
+  if(h.surf=='ダ')h.pw=clampStat(h.pw+5);
+  if(h.surf=='芝')h.ac=clampStat(h.ac+3)}
+ return h}
+const catalogHorsePrev143=catalogHorse;
+catalogHorse=function(list,i,kind){
+ const h=catalogHorsePrev143.apply(this,arguments);
+ try{
+  if(h&&typeof h.sp=='number'){
+   uniReroll143(h,true);
+   const mode=(typeof isLocal=='function'&&isLocal())?'local':'central';
+   if(typeof breedValueV12=='function')h.price=breedValueV12(h,mode);
+   if(kind=='stud'&&typeof studFeeV12=='function')
+    h.fee=studFeeV12(h,mode)}
+ }catch(e){}
+ return h};
+const catalogEntryPrev143=catalogEntryV9;
+catalogEntryV9=function(mode,kind,i){
+ const h=catalogEntryPrev143.apply(this,arguments);
+ try{
+  if(h&&typeof h.sp=='number'){
+   uniReroll143(h,true);
+   if((h.kind=='stud'||h.kind=='mare')
+    &&typeof breedValueV12=='function')
+    h.price=breedValueV12(h,mode)}
+ }catch(e){}
+ return h};
+const ensureAlwaysPrev143=ensureAlwaysMarket;
+ensureAlwaysMarket=function(){
+ const list=ensureAlwaysPrev143.apply(this,arguments);
+ try{
+  (list||[]).forEach(h=>{
+   if(h&&!h.uni143){
+    uniReroll143(h,false);h.uni143=1;
+    try{h.alwaysPrice=Math.round(baseValue(h)*1.9/10)*10}catch(e){}}})
+ }catch(e){}
+ return list};
+const localMarketPrev143=localMarketHorse;
+localMarketHorse=function(){
+ const x=localMarketPrev143.apply(this,arguments);
+ try{uniReroll143(x,false)}catch(e){}
+ return x};
+const createLocalPackPrev143=createLocalPack;
+createLocalPack=function(){
+ const pack=createLocalPackPrev143.apply(this,arguments);
+ try{(pack.hs||[]).forEach(h=>uniReroll143(h,false))}catch(e){}
+ return pack};
+/* 初期選択馬(初期保有馬の候補): 生成の最後に中心値±8で振り直し、
+   選択画面の表示値と開始後の能力が一致するようにする */
+const genStartCatsPrev143=genStartCats23;
+genStartCats23=function(){
+ const r=genStartCatsPrev143.apply(this,arguments);
+ try{
+  Object.values(startCats23||{}).forEach(c=>
+   (c.list||[]).forEach(h=>uniReroll143(h,false)))
+ }catch(e){}
+ return r};
+function unifyMarket143(){
+ try{
+  if(typeof packModesV12!='function')return;
+  packModesV12().forEach(mode=>{
+   let L=null;try{L=packListsV12(mode)}catch(e){}
+   if(!L)return;
+   (L.market||[]).forEach(h=>{
+    if(h&&!h.uni143){uniReroll143(h,false);h.uni143=1}})
+  })}catch(e){}}
+
+/* ---------- 1. 偉業欄の内側タブ(偉業/知名度) ---------- */
+let achSub143=0;
+window.setAchSub143=v=>{achSub143=v?1:0;draw()};
+function achSubTabs143(){
+ return `<div class="r achSub143">`
+  +`<button class="${achSub143==0?'':'o'}" onclick="setAchSub143(0)">偉業</button>`
+  +`<button class="${achSub143==1?'':'o'}" onclick="setAchSub143(1)">知名度</button>`
+  +`</div>`}
+function fameRankPage143(){
+ const names=allFarmNames142();
+ const me=playerFarm142();
+ const rows=names.map(n=>({n,v:fameVal142(n)})).sort((a,b)=>b.v-a.v);
+ const rankHtml=rows.map((r,i)=>
+  `<div class="frow142${r.n==me?' me142':''}"><span>${i+1}位</span><b>${esc(r.n)}</b><span>${fameTitle142(r.v)} ${Math.round(r.v).toLocaleString()}</span></div>`).join('');
+ const tabs=[['競馬新聞',0],['競馬ニュース',1],['辞典',2],
+  ['トロフィー',4],['リーディング',5],['偉業',6]];
+ return `<h2>メディア</h2><div class="mediatabs">`
+  +tabs.map(([t,n])=>`<button class="${n==6?'':'o'}" onclick="setMediaSubV12(${n})">${t}</button>`).join('')
+  +`</div>`
+  +achSubTabs143()
+  +`<div class="c"><b>牧場の知名度ランキング</b>`
+  +`<small>知名度に上限はありません。レースの出走・勝利(重賞ほど大きい)、自家生産馬の活躍、年度表彰、人気引退馬の保有で上がり、活動が止まると少しずつ下がります。知名度が高いほど観光客が訪れやすくなります。</small>`
+  +`<div class="flist142">${rankHtml}</div></div>`}
+const mediaHtmlPrev143=mediaHtmlV12;
+mediaHtmlV12=function(){
+ if(S&&S.mediaSub==6){
+  if(achSub143==1)return fameRankPage143();
+  let html=mediaHtmlPrev143.apply(this,arguments);
+  try{
+   html=String(html).replace('<div class="c"><b>偉業</b>',
+    achSubTabs143()+'<div class="c"><b>偉業</b>')
+  }catch(e){}
+  return html}
+ return mediaHtmlPrev143.apply(this,arguments)};
+
+/* ---------- 2〜4. ライバルタブのサブタブと関係図 ---------- */
+let rivalSub143='farms';
+let famePickNames143=[];
+let rivalCardFarms143=[];
+window.setRivalSub143=v=>{rivalSub143=v;draw()};
+window.famePick143=sel=>{
+ const n=famePickNames143[+sel.value];
+ if(n){fameCenter142=n;draw()}};
+window.goFarmGraph143=i=>{
+ const n=rivalCardFarms143[i];
+ if(n){fameCenter142=n;rivalSub143='graph';draw();
+  try{window.scrollTo(0,0)}catch(e){}}};
+function fameGraphPage143(){
+ const F=fameStore142();
+ if(!F)return '<div class="c"><small>関係図を表示できません。</small></div>';
+ const names=allFarmNames142();
+ famePickNames143=names;
+ const center=(fameCenter142&&names.includes(fameCenter142))
+  ?fameCenter142:playerFarm142();
+ const selIdx=names.indexOf(center);
+ const pairHtml=(store,fmt)=>Object.values(F[store]||{})
+  .filter(r=>r&&(+r.rival||0)+(+r.friend||0)>=1.5)
+  .sort((a,b)=>((+b.rival||0)+(+b.friend||0))-((+a.rival||0)+(+a.friend||0)))
+  .slice(0,8)
+  .map(r=>`<div class="frow142"><span>${fmt(r)}</span><b>${relLabel142(r)}</b><span>因縁${(+r.rival||0).toFixed(1)}・友好${(+r.friend||0).toFixed(1)}</span></div>`).join('');
+ const farmPairs=pairHtml('farmRel',r=>`${esc(r.a)} × ${esc(r.b)}`);
+ const npcPairs=pairHtml('npcRel',
+  r=>`${esc(personName142(r.a))} × ${esc(personName142(r.b))}`);
+ return `<div class="c" id="farmGraph143"><b>牧場・人の関係図</b>`
+  +`<small>中心の牧場をプルダウンで選ぶと、その牧場と関係の深い牧場が表示されます。紫の線は因縁、青の線は友好です。周りの牧場を押すと中心が移ります。</small>`
+  +`<select class="linepick" onchange="famePick143(this)" aria-label="中心の牧場を選ぶ">`
+  +names.map((n,i)=>`<option value="${i}"${i==selIdx?' selected':''}>${esc(n)}</option>`).join('')
+  +`</select>`
+  +fameGraphHtml142(center)
+  +`<b>関係の強い牧場ペア</b>`
+  +`<div class="flist142">${farmPairs||'<small>まだ目立った関係はありません。同じレースで1・2着を争うと因縁が深まります。</small>'}</div>`
+  +`<b>関係の強い人のペア</b>`
+  +`<div class="flist142">${npcPairs||'<small>まだ目立った関係はありません。オーナー同士の対決や、騎手の勝利などで関係が動きます。</small>'}</div></div>`}
+function inject143(){
+ if(!S||!S.me||S.death||S.ended||(S.ui&&S.ui.title))return;
+ try{unifyMarket143()}catch(e){}
+ const app=$('app');if(!app)return;
+ if(tab!=5)return;
+ /* v142 が差し込んだ知名度ボード(ランキング+関係図)は撤去し、
+    ランキングは偉業欄へ、関係図は関係図タブへ分ける */
+ const board=app.querySelector('#fameBoard142');
+ if(board)board.remove();
+ const bar=document.createElement('div');
+ bar.className='r rivalSub143';
+ bar.innerHTML=
+  `<button class="${rivalSub143=='farms'?'':'o'}" onclick="setRivalSub143('farms')">ライバル牧場</button>`
+  +`<button class="${rivalSub143=='graph'?'':'o'}" onclick="setRivalSub143('graph')">関係図</button>`;
+ const mt=app.querySelector('.modeTabs31');
+ const nav=app.querySelector('nav');
+ if(mt)mt.after(bar);else if(nav)nav.after(bar);else app.prepend(bar);
+ if(rivalSub143=='graph'){
+  [...app.children].forEach(el=>{
+   if(el.classList.contains('top')||el.tagName=='NAV'
+    ||el.classList.contains('modeTabs31')
+    ||el.classList.contains('rivalSub143'))return;
+   el.style.display='none'});
+  const div=document.createElement('div');
+  div.innerHTML=fameGraphPage143();
+  if(div.firstElementChild)app.appendChild(div.firstElementChild);
+  return}
+ /* ライバル牧場タブ: 各カードのプレゼント横に関係性ボタン */
+ try{
+  const names=new Set(allFarmNames142());
+  const me=playerFarm142();
+  rivalCardFarms143=[];
+  app.querySelectorAll('.c').forEach(card=>{
+   const b=card.querySelector(':scope > b');
+   if(!b)return;
+   const name=b.textContent.trim();
+   if(!names.has(name)||name==me)return;
+   if(card.querySelector('.goRel143'))return;
+   const idx=rivalCardFarms143.length;
+   rivalCardFarms143.push(name);
+   const btnHtml=`<button class="o goRel143" onclick="goFarmGraph143(${idx})">関係性</button>`;
+   const giftBtn=[...card.querySelectorAll('button')]
+    .find(x=>String(x.getAttribute('onclick')||'')
+     .includes('toggleGift118'));
+   if(giftBtn)giftBtn.insertAdjacentHTML('afterend',btnHtml);
+   else{
+    const row=document.createElement('div');
+    row.className='r';row.innerHTML=btnHtml;
+    card.appendChild(row)}
+  })}catch(e){}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.rivalSub143{margin:6px 0}
+.achSub143{margin:6px 0}
+</style>`);
+function applyVer143(){
+ try{pdVer86(VERSION_V143,CHANGELOG_V143,1)}catch(e){}}
+const drawPrev143=draw;
+draw=function(){
+ const r=drawPrev143.apply(this,arguments);
+ try{inject143()}catch(e){}
+ try{applyVer143()}catch(e){}
+ return r};
+applyVer143();
+try{requestAnimationFrame(()=>{applyVer143();
+ requestAnimationFrame(applyVer143)})}catch(e){}
+try{window.addEventListener('load',applyVer143)}catch(e){}
+[300,1000,2500,5000].forEach(ms=>setTimeout(applyVer143,ms));
+window.__v143={VERSION_V143,CHANGELOG_V143,rookieStats143,uniReroll143};
+
 </script>
 </body></html>
