@@ -8009,7 +8009,7 @@ lineHtml=()=>{
  const sel=lines.find(l=>l.id==lineSel)||lines[0];
  lineSel=sel.id;
  let h=`<h2>血統ライン(中央・地方の全馬で集計)</h2>
- <div class="r"><button class="${kind=='sire'?'':'o'}" onclick="setLineKind('sire')">サイアーライン(父系)</button>
+ <div class="segTabs114"><button class="${kind=='sire'?'':'o'}" onclick="setLineKind('sire')">サイアーライン(父系)</button>
  <button class="${kind=='fam'?'':'o'}" onclick="setLineKind('fam')">ファミリーライン(母系)</button></div>
  <select class="linepick" aria-label="系統を選ぶ" onchange="setLineSel(this.value)">
  ${lines.map(l=>`<option value="${l.id}" ${l.id==sel.id?'selected':''}>${esc(l.name)}(${l.year}年確立) ${shares.pct(l.id).toFixed(1)}%(${(shares.counts[l.id]||0)}頭)</option>`).join('')}
@@ -41681,7 +41681,7 @@ function achHtml122(){
  const got=tiles.filter(t=>t.rank>0).length;
  const tabs=[['競馬新聞',0],['競馬ニュース',1],['辞典',2],
   ['トロフィー',4],['リーディング',5],['偉業',6]];
- let html=`<h2>メディア</h2><div class="mediatabs">`
+ let html=`<h2>メディア</h2><div class="mediatabs segTabs114">`
   +tabs.map(([t,n])=>`<button class="${n==6?'':'o'}" onclick="setMediaSubV12(${n})">${t}</button>`).join('')
   +`</div>`;
  html+=`<div class="c"><b>偉業</b> <small>色づいたタイル ${got} / ${tiles.length}（記録専用で、効果はありません。段階がある偉業は銅→銀→金の順に、同じタイルが色づいていきます）</small>`
@@ -42525,7 +42525,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .relRow124{margin:3px 0}
 </style>`);
 function relViewToggle124(){
- return`<div class="r" style="margin-bottom:6px">`
+ return`<div class="segTabs114">`
   +`<button class="${relView124?'o':''}" onclick="relSetView124(false)">系統</button>`
   +`<button class="${relView124?'':'o'}" onclick="relSetView124(true)">関係図</button></div>`}
 function relChartHtml124(){
@@ -42929,13 +42929,13 @@ lineHtml=function(){
   const idx=html0.indexOf(marker);
   if(idx<0)return html0;
   const head=html0.slice(0,idx),cand=html0.slice(idx);
-  const toggle=`<div class="r" style="margin-bottom:6px"><button class="${pedView126=='line'?'':'o'}" onclick="pedSetView126('line')">ライン</button><button class="${pedView126=='cand'?'':'o'}" onclick="pedSetView126('cand')">確立候補</button></div>`;
+  const toggle=`<div class="segTabs114"><button class="${pedView126=='line'?'':'o'}" onclick="pedSetView126('line')">ライン</button><button class="${pedView126=='cand'?'':'o'}" onclick="pedSetView126('cand')">確立候補</button></div>`;
   const tend=head.indexOf('</div>');
   const before=tend>=0?head.slice(0,tend+6):'';
   const rest=tend>=0?head.slice(tend+6):head;
   if(pedView126=='cand'){
    const kind=(typeof lineKind!='undefined'&&lineKind=='fam')?'fam':'sire';
-   const kindRow=`<div class="r"><button class="${kind=='sire'?'':'o'}" onclick="setLineKind('sire')">サイアーライン(父系)</button><button class="${kind=='fam'?'':'o'}" onclick="setLineKind('fam')">ファミリーライン(母系)</button></div>`;
+   const kindRow=`<div class="segTabs114"><button class="${kind=='sire'?'':'o'}" onclick="setLineKind('sire')">サイアーライン(父系)</button><button class="${kind=='fam'?'':'o'}" onclick="setLineKind('fam')">ファミリーライン(母系)</button></div>`;
    return before+toggle+kindRow+cand}
   const rest2=rest.replace('角の丸い枠</span>は現役の馬です',
    '角の丸い枠</span>は現役の馬です(枠の色はその馬が属する系統の色です)');
@@ -44074,7 +44074,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.113.3';
+const VERSION_V141='0.114.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -46126,7 +46126,7 @@ function seedFame142(){
    if(L)[...(L.merit||[]),...(L.mareObjs||[]),...(L.studObjs||[])]
     .forEach(h=>{try{v+=Math.max(0,ensurePopV12(h)-50)*0.15}catch(e){}})});
   const r=fameRec142(playerFarm142(),1);
-  r.v=Math.max(+r.v||0,Math.round(v));
+  r.v=F.fresh142?0:Math.max(+r.v||0,Math.round(v));
   r.lastStart=wk;r.lastWin=wk;r.lastTop=wk}catch(e){}
  try{
   ['central','local'].forEach(md=>{
@@ -46544,8 +46544,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.113.3';
+const VERSION_V143='0.114.0';
 const CHANGELOG_V143=[
+ {v:'0.114.0',items:['「はじめから」で新しく始めたとき、自牧場の知名度が初期の馬に関わらず0から始まるようにしました。既存セーブの知名度はそのままです','血統画面と偉業画面のタブを、中央／地方の切り替えと同じ横長の形にしました']},
  {v:'0.113.3',items:['タイトル画面のボタンを「はじめから」「つづきから」のひらがな表記に変更しました','ゲーム内容・数値に変更はありません']},
  {v:'0.113.2',items:['タイトル画面の下部に表示されるバージョン表記が古い版のままになっていたのを、現在の版に直しました','ゲーム内容・数値に変更はありません']},
  {v:'0.113.1',items:['セーブデータの保存先の名前を、差し替え版専用のものから標準のものへ改名しました。いままでのセーブは、次に開いたときに自動で引き継がれます（新しい保存先に既にデータがある場合は、そちらが優先されます）','ゲーム内容・数値に変更はありません']},
@@ -46713,7 +46714,7 @@ function unifyMarket143(){
 let achSub143=0;
 window.setAchSub143=v=>{achSub143=v?1:0;draw()};
 function achSubTabs143(){
- return `<div class="r achSub143">`
+ return `<div class="segTabs114 achSub143">`
   +`<button class="${achSub143==0?'':'o'}" onclick="setAchSub143(0)">偉業</button>`
   +`<button class="${achSub143==1?'':'o'}" onclick="setAchSub143(1)">知名度</button>`
   +`</div>`}
@@ -46725,7 +46726,7 @@ function fameRankPage143(){
   `<div class="frow142${r.n==me?' me142':''}"><span>${i+1}位</span><b>${esc(r.n)}</b><span>${fameTitle142(r.v)} ${Math.round(r.v).toLocaleString()}</span></div>`).join('');
  const tabs=[['競馬新聞',0],['競馬ニュース',1],['辞典',2],
   ['トロフィー',4],['リーディング',5],['偉業',6]];
- return `<h2>メディア</h2><div class="mediatabs">`
+ return `<h2>メディア</h2><div class="mediatabs segTabs114">`
   +tabs.map(([t,n])=>`<button class="${n==6?'':'o'}" onclick="setMediaSubV12(${n})">${t}</button>`).join('')
   +`</div>`
   +achSubTabs143()
@@ -46835,6 +46836,10 @@ function inject143(){
 document.head.insertAdjacentHTML('beforeend',`<style>
 .rivalSub143{margin:6px 0}
 .achSub143{margin:6px 0}
+.segTabs114{display:flex;gap:6px;margin:8px 0}
+.segTabs114 button{flex:1;padding:10px 6px;font-weight:bold}
+.mediatabs.segTabs114{flex-wrap:nowrap}
+.mediatabs.segTabs114 button{flex:1 1 0%;min-width:0;white-space:normal}
 </style>`);
 function applyVer143(){
  try{pdVer86(VERSION_V143,CHANGELOG_V143,1)}catch(e){}}
@@ -46849,6 +46854,19 @@ try{requestAnimationFrame(()=>{applyVer143();
  requestAnimationFrame(applyVer143)})}catch(e){}
 try{window.addEventListener('load',applyVer143)}catch(e){}
 [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer143,ms));
+/* ---------- 8. 新規開始時は自牧場の知名度を0から ---------- */
+const actPrev143=act;
+act=function(a,i,j){
+ const r=actPrev143.apply(this,arguments);
+ try{
+  if(a=='start'&&typeof S!='undefined'&&S&&S.me){
+   const F=fameStore142();
+   if(F){F.fresh142=1;
+    const rec=fameRec142(playerFarm142(),1);
+    if(rec)rec.v=0;
+    try{save()}catch(e){}}
+  }}catch(e){}
+ return r};
 window.__v143={VERSION_V143,CHANGELOG_V143,rookieStats143,uniReroll143};
 
 </script>
