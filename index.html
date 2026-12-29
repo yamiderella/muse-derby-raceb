@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
+<script>/* v0.113.1 save key rename migration: copy old keys to standard keys once, before any game script reads storage */(function(){try{var O='bokujo_'+'raceb',K=['','_auto','_slot1','_slot2','_slot3','_theme'];for(var i=0;i<K.length;i++){var ov=localStorage.getItem(O+K[i]);if(ov===null)continue;if(localStorage.getItem('bokujo'+K[i])===null){localStorage.setItem('bokujo'+K[i],ov);localStorage.removeItem(O+K[i])}}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>MUSE Derby</title>
 <meta name="claude:search" content="競走馬の牧場経営ゲーム。馬を育て、施設を強化し、実在の競馬を参考にしたレースに出走させる。点の馬がコースを回る競馬シミュレーション。">
@@ -228,8 +229,8 @@ const FAC={坂路コース:['スピードの伸びが上がる',3000],ウッド�
 const NA=['アオバ','ミナト','ソラノ','ハヤテ','ツキヨ','カゼノ','ホシノ','サクラ','クロガネ','ユキノ'],NB=['ブレイブ','スター','キング','ロマン','フラッシュ','ドリーム','ハート','ウイング'];
 const horse=(age,q)=>({n:NA[I(0,9)]+NB[I(0,7)],sex:Math.random()<.5?'牡':'牝',age,bym:curYM()-age*12,byd:I(1,28),kind:'race',surf:'芝',sp:I(q,q+15),st:I(q,q+15),ft:0,cl:0,run:0,win:0,done:0,col:'#'+[0,1,2].map(()=>I(40,220).toString(16).padStart(2,'0')).join('')});
 const fresh=()=>({y:2027,m:1,w:1,money:5000,hs:[horse(3,45),horse(4,45)],fac:{},market:[horse(2,35),horse(2,45),horse(2,55)],log:['牧場を開きました。']});
-let S,tab=0,racing=0,armed=0;try{S=__unpack27(localStorage.getItem('bokujo_raceb'))}catch(e){}S=S||fresh();
-let last='';const save=()=>{const ser=()=>window.__serialize25?__serialize25(S):JSON.stringify(S);try{if(window.__pruneSave25)__pruneSave25(S);const j=ser();if(j!==last){localStorage.setItem('bokujo_raceb',j);last=j;window.hist&&S.me&&hist()}if(window.__saveOk25)__saveOk25()}catch(e){let done=false;for(const keep of[3,1,0]){try{if(window.__trimAuto25)__trimAuto25(keep);const j=ser();localStorage.setItem('bokujo_raceb',j);last=j;done=true;break}catch(e2){}}if(done){if(window.__saveOk25)__saveOk25('自動セーブ履歴を整理して保存しました')}else if(window.__saveFail25)__saveFail25(e)}};
+let S,tab=0,racing=0,armed=0;try{S=__unpack27(localStorage.getItem('bokujo'))}catch(e){}S=S||fresh();
+let last='';const save=()=>{const ser=()=>window.__serialize25?__serialize25(S):JSON.stringify(S);try{if(window.__pruneSave25)__pruneSave25(S);const j=ser();if(j!==last){localStorage.setItem('bokujo',j);last=j;window.hist&&S.me&&hist()}if(window.__saveOk25)__saveOk25()}catch(e){let done=false;for(const keep of[3,1,0]){try{if(window.__trimAuto25)__trimAuto25(keep);const j=ser();localStorage.setItem('bokujo',j);last=j;done=true;break}catch(e2){}}if(done){if(window.__saveOk25)__saveOk25('自動セーブ履歴を整理して保存しました')}else if(window.__saveFail25)__saveFail25(e)}};
 const yen=v=>{v=Math.round(v);const a=Math.abs(v),c=Math.floor(a/100000000),o=Math.floor(a%100000000/10000),m=a%10000;return(v<0?'-':'')+(c?c+'兆':'')+(o?o.toLocaleString()+'億':'')+(m?m.toLocaleString()+'万':'')+(a?'':'0')+'円'};
  
 
@@ -587,8 +588,8 @@ const PRE='シャダ サタデ サテン ラディ フジ ダナ カネ メイ �
 const WD='アロー ブリッツ クレスト デュエル エール フレア ゲイル ハーツ ジュエル ノヴァ レガロ シエル テソーロ ヴィータ ゼファー'.split(' ');
 const FUND=[120,150,110,100,90,80,130,60,40,50,35,45,90,30,25,25,15,20,20,8];
 RV.forEach((v,i)=>{for(let n=v[3].split(';').length;n<15;n++)v[3]+=`;${PRE[i]}${WD[n]}/${2021+n%5}/${(n+i)%3?'牡':'牝'}/${Math.min(88,58+ +v[2]+(n*7+i*3)%13)}/${n%4==3?'ダ':'芝'}`});
-const theme=t=>{document.documentElement.dataset.theme=t;try{localStorage.setItem('bokujo_raceb_theme',t)}catch(e){}};
-let th;try{th=localStorage.getItem('bokujo_raceb_theme')}catch(e){}
+const theme=t=>{document.documentElement.dataset.theme=t;try{localStorage.setItem('bokujo_theme',t)}catch(e){}};
+let th;try{th=localStorage.getItem('bokujo_theme')}catch(e){}
 theme(th||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
 document.head.insertAdjacentHTML('beforeend',`<style>
 :root[data-theme=light]{--bg:#f7f0da;--card:#fffaea;--ink:#33291c;--sub:#75664f;--line:#ddd0ad;--main:#7a4b24;--on:#fffaea;color-scheme:light}
@@ -596,7 +597,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .go{cursor:pointer}#app .c{scroll-margin-top:70px}</style>`);
 const themeBtns=`<div class="r">画面の色 <button class="o" onclick="theme('light')">ライト</button><button class="o" onclick="theme('dark')">ダーク</button></div>`;
 let arm='';
-const slot=n=>{try{return __unpack27(localStorage.getItem('bokujo_raceb_slot'+n))}catch(e){return null}};
+const slot=n=>{try{return __unpack27(localStorage.getItem('bokujo_slot'+n))}catch(e){return null}};
 const slots=canSave=>[1,2,3].map(n=>{const d=slotSum691(n);return`<div class="c"><b>データ${n}</b><small>${d?`${esc(d.farm)}・${d.y}年${d.m}月${d.w}週(保存 ${d.t})`:'空き'}</small><div class="r">${canSave?`<button onclick="doSlot('s',${n})">${arm=='s'+n?'もう一度で上書き':'セーブ'}</button>`:''}<button class="o" ${d?'':'disabled'} onclick="doSlot('l',${n})">${arm=='l'+n?'もう一度でロード':'ロード'}</button></div></div>`}).join('');
 let alertBox='';
 const card=(x,st)=>`<div class="c"><b>${x[0]}</b> ${x[1]}・${x[2]}歳<small>${x[x.length-1]}</small><div class="bars">${st.map(([t,v])=>barRow84('div',t,v)).join('')}</div></div>`;
@@ -639,7 +640,7 @@ const own=k=>(S[k]=S[k]||[]);
 window.buyB=(k,i)=>{const c=k=='mares'?+MRS[i][2]:STL[i][2]*10;if(S.money<c||own(k).includes(i))return;S.money-=c;own(k).push(i);say((k=='mares'?MRS:STL)[i][0]+'を購入');save();draw()};
 window.breed=i=>{const s=+$('sl'+i).value,fee=own('studs').includes(s)?0:+STL[s][2];if(S.money<fee)return;S.money-=fee;S.bred=S.bred||{};S.bred[i]=S.y;
  const f=horse(0,50),a=sobj(MRS[i]),b=sobj(STL[s]);KEY.forEach(k=>f[k]=Math.min(100,Math.round((a[k]+b[k])/2)+I(-18,8)));f.born=S.y+1;f.par=`父${STL[s][0]}・母${MRS[i][0]}`;own('foals').push(f);say(`${MRS[i][0]}に${STL[s][0]}を種付け`);save();draw()};
-const hget=()=>{try{return __unpack27(localStorage.getItem('bokujo_raceb_auto'))||[]}catch(e){return[]}};
+const hget=()=>{try{return __unpack27(localStorage.getItem('bokujo_auto'))||[]}catch(e){return[]}};
 window.loadAuto=i=>{const d=hget()[i];if(!d)return;if(S.me&&arm!='a'+i){arm='a'+i;return draw()}arm='';S=d.s;tab=0;save();draw()};
 const autos=()=>'<h2>自動セーブ(新しい順に5枠)</h2>'+[0,1,2,3,4].map(i=>{const d=autoSums691()[i];return`<div class="c"><b>自動${i+1}</b><small>${d?`${esc(d.farm)}・${d.y}年${d.m}月${d.w}週(保存 ${d.t})`:'空き'}</small><button class="o" ${d?'':'disabled'} onclick="loadAuto(${i})">${arm=='a'+i?'もう一度でロード':'ロード'}</button></div>`}).join('');
  
@@ -652,7 +653,7 @@ const autos=()=>'<h2>自動セーブ(新しい順に5枠)</h2>'+[0,1,2,3,4].map(
 function slotSum691(n){
  const cache=window.__slotSum691||(window.__slotSum691={});
  let raw=null;
- try{raw=localStorage.getItem('bokujo_raceb_slot'+n)}catch(e){}
+ try{raw=localStorage.getItem('bokujo_slot'+n)}catch(e){}
  const c=cache[n];
  if(c&&c.raw===raw)return c.sum;
  let sum=null;
@@ -664,7 +665,7 @@ function slotSum691(n){
  return sum}
 function autoSums691(){
  let raw=null;
- try{raw=localStorage.getItem('bokujo_raceb_auto')}catch(e){}
+ try{raw=localStorage.getItem('bokujo_auto')}catch(e){}
  const c=window.__autoSums691;
  if(c&&c.raw===raw)return c.list;
  const l=hget();
@@ -2719,10 +2720,10 @@ window.confirmDeleteSave=()=>{
  if(!pendingDelete)return;
  const{kind,n}=pendingDelete;pendingDelete=null;
  const m=$('delModal');if(m)m.remove();
- if(kind=='slot'){try{localStorage.removeItem('bokujo_raceb_slot'+n)}catch(e){}}
+ if(kind=='slot'){try{localStorage.removeItem('bokujo_slot'+n)}catch(e){}}
  else{const l=hget(),deleted=l[n-1];l.splice(n-1,1);
   if(deleted)window._histK=deleted.k; 
-  try{localStorage.setItem('bokujo_raceb_auto',window.__serialize25?__serialize25(l):JSON.stringify(l))}catch(e){}}
+  try{localStorage.setItem('bokujo_auto',window.__serialize25?__serialize25(l):JSON.stringify(l))}catch(e){}}
  draw()};
 function postSaveDeleteButtons(){
  document.querySelectorAll('#app .c').forEach(el=>{
@@ -13235,10 +13236,10 @@ window.__trimAuto25=keep=>{
  try{
   const l=hget();
   if(l.length>keep)
-   localStorage.setItem('bokujo_raceb_auto',__serialize25(l.slice(0,keep)));
+   localStorage.setItem('bokujo_auto',__serialize25(l.slice(0,keep)));
   return true;
  }catch(e){
-  try{localStorage.removeItem('bokujo_raceb_auto');return true}catch(e2){}
+  try{localStorage.removeItem('bokujo_auto');return true}catch(e2){}
   return false}};
 function saveBanner25(){
  const app=$('app');if(!app)return;
@@ -13272,7 +13273,7 @@ window.hist=()=>{
  const list=[{k,t:new Date().toLocaleString('ja-JP'),s:S},...l];
  for(const keep of[5,4,3,2,1]){
   try{
-   localStorage.setItem('bokujo_raceb_auto',__serialize25(list.slice(0,keep)));
+   localStorage.setItem('bokujo_auto',__serialize25(list.slice(0,keep)));
    window._histK=k;
    return;
   }catch(e){}}
@@ -13296,7 +13297,7 @@ window.doSlot=(k,n)=>{
   for(const keep of[null,3,1,0]){
    try{
     if(keep!==null)__trimAuto25(keep);
-    localStorage.setItem('bokujo_raceb_slot'+n,payload);
+    localStorage.setItem('bokujo_slot'+n,payload);
     ok=true;break;
    }catch(e){}}
   if(ok){
@@ -13461,14 +13462,14 @@ function postDraw25(){
   const sizeOf=k=>{
    try{return (localStorage.getItem(k)||'').length}catch(e){return 0}};
   const kb=n=>Math.round(n*2/1024).toLocaleString()+'KB';
-  const total=['bokujo_raceb','bokujo_raceb_slot1','bokujo_raceb_slot2','bokujo_raceb_slot3',
-   'bokujo_raceb_auto'].reduce((sum,k)=>sum+sizeOf(k),0);
+  const total=['bokujo','bokujo_slot1','bokujo_slot2','bokujo_slot3',
+   'bokujo_auto'].reduce((sum,k)=>sum+sizeOf(k),0);
   const card=document.createElement('div');
   card.className='c saveInfo25';
   card.innerHTML=`<b>セーブ状況</b><small>`
-   +`現在のデータ ${kb(sizeOf('bokujo_raceb'))}／手動セーブ `
-   +`${kb(sizeOf('bokujo_raceb_slot1')+sizeOf('bokujo_raceb_slot2')+sizeOf('bokujo_raceb_slot3'))}`
-   +`／自動セーブ履歴 ${kb(sizeOf('bokujo_raceb_auto'))}／合計 ${kb(total)}<br>`
+   +`現在のデータ ${kb(sizeOf('bokujo'))}／手動セーブ `
+   +`${kb(sizeOf('bokujo_slot1')+sizeOf('bokujo_slot2')+sizeOf('bokujo_slot3'))}`
+   +`／自動セーブ履歴 ${kb(sizeOf('bokujo_auto'))}／合計 ${kb(total)}<br>`
    +`保存できない時は、古い自動セーブや使わない手動セーブを削除してください。</small>`;
   const ver=app.querySelector('#versionCard');
   if(ver)ver.insertAdjacentElement('beforebegin',card);
@@ -13495,11 +13496,11 @@ function fmtBytes26(bytes){
  if(bytes>=1024*1024)return '約'+(bytes/1024/1024).toFixed(2)+'MB';
  return '約'+Math.round(bytes/1024).toLocaleString()+'KB'}
 function saveUsage26(){
- const keys=['bokujo_raceb','bokujo_raceb_slot1','bokujo_raceb_slot2','bokujo_raceb_slot3',
-  'bokujo_raceb_auto','bokujo_raceb_theme'];
+ const keys=['bokujo','bokujo_slot1','bokujo_slot2','bokujo_slot3',
+  'bokujo_auto','bokujo_theme'];
  const parts={};
  keys.forEach(k=>parts[k]=saveBytes26(k));
- const manual=parts.bokujo_raceb_slot1+parts.bokujo_raceb_slot2+parts.bokujo_raceb_slot3;
+ const manual=parts.bokujo_slot1+parts.bokujo_slot2+parts.bokujo_slot3;
  const total=keys.reduce((sum,k)=>sum+parts[k],0);
  let autoCount=0;
  try{autoCount=autoSums691().length}catch(e){}
@@ -13510,7 +13511,7 @@ function saveUsage26(){
 window.__trimAuto26=()=>{
  let list;
  try{
-  const raw=localStorage.getItem('bokujo_raceb_auto');
+  const raw=localStorage.getItem('bokujo_auto');
   if(!raw)return 0;
   list=__unpack27(raw);
  }catch(e){return 0}
@@ -13519,18 +13520,18 @@ window.__trimAuto26=()=>{
  const kept=list.slice(0,AUTO_SAVE_MAX26);
  const payload=__serialize25(kept);
  try{
-  localStorage.setItem('bokujo_raceb_auto',payload);
+  localStorage.setItem('bokujo_auto',payload);
  }catch(e){
-  try{localStorage.removeItem('bokujo_raceb_auto')}catch(e2){}
+  try{localStorage.removeItem('bokujo_auto')}catch(e2){}
   let done=false;
   for(let keep=AUTO_SAVE_MAX26;keep>=1;keep--){
    try{
-    localStorage.setItem('bokujo_raceb_auto',__serialize25(kept.slice(0,keep)));
+    localStorage.setItem('bokujo_auto',__serialize25(kept.slice(0,keep)));
     done=true;
     break;
    }catch(e2){}}
   if(!done){
-   try{localStorage.removeItem('bokujo_raceb_auto')}catch(e2){}
+   try{localStorage.removeItem('bokujo_auto')}catch(e2){}
    return 0}}
  return kept.length};
 __trimAuto26();
@@ -13555,8 +13556,8 @@ function saveInfoHtml26(){
    ?'<br><b style="color:#d97706">容量の上限に近づいてきています。不要なセーブがあれば削除してください。</b>'
    :'';
  return`<b>セーブ状況</b><small>`
-  +`現在のデータ ${fmtBytes26(u.parts.bokujo_raceb)}／手動セーブ ${fmtBytes26(u.manual)}`
-  +`／自動セーブ履歴 ${fmtBytes26(u.parts.bokujo_raceb_auto)}（${u.autoCount}個・最大${AUTO_SAVE_MAX26}個）<br>`
+  +`現在のデータ ${fmtBytes26(u.parts.bokujo)}／手動セーブ ${fmtBytes26(u.manual)}`
+  +`／自動セーブ履歴 ${fmtBytes26(u.parts.bokujo_auto)}（${u.autoCount}個・最大${AUTO_SAVE_MAX26}個）<br>`
   +`合計 <b${warn?` style="color:${warn}"`:''}>${fmtBytes26(u.total)}</b>`
   +`／容量の上限の目安 約5MB（使用率 ${pct.toFixed(1)}％・残りの目安 ${fmtBytes26(u.remain)}）<br>`
   +`上限はブラウザにより異なります。保存できない時は、古い自動セーブや使わない手動セーブを削除してください。`
@@ -13594,9 +13595,9 @@ const serializePrevV27=window.__serialize25;
 let repackTimer27=null,burstSave27=0;
 function repackCurrent27(){
  try{
-  const raw=localStorage.getItem('bokujo_raceb');
+  const raw=localStorage.getItem('bokujo');
   if(raw&&!__isPacked27(raw))
-   localStorage.setItem('bokujo_raceb',__pack27(raw));
+   localStorage.setItem('bokujo',__pack27(raw));
  }catch(e){}}
 window.__serialize25=obj=>{
  const json=serializePrevV27(obj);
@@ -13607,7 +13608,7 @@ window.__serialize25=obj=>{
    repackTimer27=null;burstSave27=0;repackCurrent27()},800);
   if(burstSave27>2)return json}
  return __pack27(json)};
-['bokujo_raceb','bokujo_raceb_slot1','bokujo_raceb_slot2','bokujo_raceb_slot3','bokujo_raceb_auto']
+['bokujo','bokujo_slot1','bokujo_slot2','bokujo_slot3','bokujo_auto']
  .forEach(k=>{
   try{
    const raw=localStorage.getItem(k);
@@ -13620,11 +13621,11 @@ const trimAutoPrevV27=window.__trimAuto26;
 let trimCacheRaw27=null,trimCacheCount27=0;
 window.__trimAuto26=()=>{
  let raw=null;
- try{raw=localStorage.getItem('bokujo_raceb_auto')}catch(e){}
+ try{raw=localStorage.getItem('bokujo_auto')}catch(e){}
  if(raw!==null&&raw===trimCacheRaw27&&trimCacheCount27<=5)
   return trimCacheCount27;
  const n=trimAutoPrevV27();
- try{trimCacheRaw27=localStorage.getItem('bokujo_raceb_auto')}catch(e){
+ try{trimCacheRaw27=localStorage.getItem('bokujo_auto')}catch(e){
   trimCacheRaw27=null}
  trimCacheCount27=n;
  return n};
@@ -21195,9 +21196,9 @@ function slimJson482(obj){
 let repackTimer482=null,burstSave482=0;
 function repackCurrent482(){
  try{
-  const raw=localStorage.getItem('bokujo_raceb');
+  const raw=localStorage.getItem('bokujo');
   if(raw&&!__isPacked27(raw))
-   localStorage.setItem('bokujo_raceb',__pack27(raw));
+   localStorage.setItem('bokujo',__pack27(raw));
  }catch(e){}}
 window.__serialize25=obj=>{
  const json=slimJson482(obj);
@@ -46038,7 +46039,7 @@ window.__v142={VERSION_B142:VERSION_B142};
    5) v0.112.1で知名度の表示を「称号＋数値＋順位」に統一し、概要欄の
       自牧場の基本情報ボックスにも知名度の行を追加した(本編と同一仕様)。
       差し替え版ではレース画面B案レイヤー(raceB)とは別スクリプトで
-      共存させ、セーブ先は差し替え版専用(bokujo_raceb系)のまま変えない。 */
+      共存させ、セーブ先は差し替え版専用(bokujo系)のまま変えない。 */
 const VERSION_V142='0.112.1';
 const CHANGELOG_V142=[
  {v:'0.112.1',items:['牧場の知名度を「称号＋数値＋順位」で表示するようにしました。称号は知名度に応じて、無名(0〜19)、知る人ぞ知る(20〜49)、地域の顔(50〜99)、全国区(100〜199)、名門(200〜399)、一流牧場(400〜799)、超名門(800〜1,599)、伝説的牧場(1,600〜)の8段階です。順位は自牧場とライバル牧場を合わせた全牧場の中での位置です。ライバルタブの知名度ランキング・関係図・各ライバル牧場のカード、財務タブの観光カードの知名度表示をこの形式に統一しました','概要タブの基本情報ボックスに、自牧場の知名度(称号・数値・順位)の行を追加しました','レース画面差し替え版にも、牧場知名度・来場者数の見直し・牧場同士と人同士の関係性を入れました。知名度や関係性も差し替え版専用のセーブに保存され、本編のセーブとは混ざりません']},
@@ -46543,8 +46544,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.113.0';
+const VERSION_V143='0.113.1';
 const CHANGELOG_V143=[
+ {v:'0.113.1',items:['セーブデータの保存先の名前を、差し替え版専用のものから標準のものへ改名しました。いままでのセーブは、次に開いたときに自動で引き継がれます（新しい保存先に既にデータがある場合は、そちらが優先されます）','ゲーム内容・数値に変更はありません']},
  {v:'0.113.0',items:['牧場の知名度ランキングを、メディア欄の「偉業」の中へ移しました。偉業欄に「偉業」「知名度」のタブが付き、「知名度」側で全牧場のランキングが見られます','ライバルタブの中に「ライバル牧場」「関係図」のタブを作りました。牧場の一覧は「ライバル牧場」側、牧場・人の関係図は「関係図」側に分かれ、関係図の中心は馬の関係図と同じプルダウンで選ぶ方式になりました。各ライバル牧場のカードには、プレゼントボタンの横に「関係性」ボタンが付き、その牧場を中心に関係図へすぐ飛べます','観光の来場者の上限を600×季節倍率にしました(閑散期は450人・平均の週は600人・繁忙期は750人が目安)。育ち切った牧場ほど季節の波が出るようになります','初期人物(スタッフ・騎手の初期名簿)の能力の付け方を、新しく入ってくる新人と同じ計算式に統一しました。全員が一律に弱くなるのではなく、新人と同じ幅の中で強い人・普通の人・弱い人が混ざるようになります。既存セーブの人物の能力は変わりません','初期生成馬の能力の付け方を統一しました。カタログの繁殖馬・市場の馬など、生成経路ごとにバラバラだった付け方を「その馬の水準(中心値)±8」に揃えました(ダート向きはパワー、芝向きは瞬発力に少し寄ります)。既存セーブの保有馬の能力は変わりません']},
  ...CHANGELOG_V142];
 
