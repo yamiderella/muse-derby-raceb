@@ -610,7 +610,7 @@ const draw3=draw;draw=()=>{
   const head=[...app.querySelectorAll('h2')].find(e=>e.textContent=='今週出走できる馬');let el=head&&head.nextElementSibling;
   hs.forEach(([,i])=>{if(el){el.classList.add('go');el.setAttribute('role','button');el.tabIndex=0;el.onclick=()=>goHorse(i);el.onkeydown=e=>{if(e.key=='Enter')goHorse(i)};el.insertAdjacentHTML('afterbegin','<span style="float:right">牧場で見る ›</span>');el=el.nextElementSibling}})}
  if(tab==1)app.querySelectorAll('.c').forEach((el,k)=>{const h=S.hs[k];if(h)el.querySelector('small').insertAdjacentHTML('afterend',`<div style="font-size:13px">総賞金(手当込み) ${yen(h.earn||0)}<br>勝利賞金 ${yen(h.wp||0)}</div>`)});
- if(tab==5){while(nav.nextSibling)nav.nextSibling.remove();app.insertAdjacentHTML('beforeend',RV.map(([o,,rate,hs],i)=>{const l=hs.split(';');return`<div class="c"><b>${o}</b><small>資金 ${yen(FUND[i]*10000)}・所有 ${l.length}頭・勝率${rate}%</small><details><summary>所有馬を見る</summary><small>${l.map(t=>{const[n,b,x,p,s]=t.split('/');return`${n} ${x}${S.y-b}歳 ${s} 能力${p} 賞金${yen(Math.round((p-55)**2*Math.max(0,S.y-b-1)*12)+((S.re||{})[n]||0))}`}).join('<br>')}</small></details></div>`}).join(''))}
+ if(tab==5){while(nav.nextSibling)nav.nextSibling.remove();app.insertAdjacentHTML('beforeend',RV.map(([o,,rate,hs],i)=>{const l=hs.split(';');return`<div class="c"><b>${o}</b><small>資金 ${yen(FUND[i]*10000)}・所有 ${l.length}頭・勝率${rate}%</small><details><summary>所有馬を見る</summary><small>${l.map(t=>{const[n,b,x,p,s]=t.split('/');return`${n} ${x}${S.y-b}歳 ${s} 能力${p} 賞金${yen(initEarn118(Math.max(0,(S.y-b-2)*6),Math.round(Math.max(0,(S.y-b-2)*6)*(+rate)/100),+p)+((S.y-b)>2?((S.re||{})[n]||0):0))}`}).join('<br>')}</small></details></div>`}).join(''))}
  if(tab==6){app.insertAdjacentHTML('beforeend',`<div class="c">${themeBtns}<small>内容が変わったときだけ自動セーブします。下の3枠には手動で残せます。セーブはこの端末のブラウザに保存されます。${alertBox}</small></div>`+slots(true))}};
 const STL=P(`キタサンブラッド,2012,2000,85,92,78,90,85,95
 イクイノクス,2019,2000,96,85,95,85,82,75
@@ -740,7 +740,7 @@ const RS={};window.rset=(i,f,v)=>{RS[i]=RS[i]||{kind:0};RS[i][f]=v;draw()};
 const hv=(seed,k)=>Math.min(95,55+(seed*7+k*11)%19+(seed%5));
 const rvList=(i,kind)=>{const[o,,rate,hs]=RV[i];
  if(kind==0){let l=hs.split(';').map(t=>{const[n,b,x,p,s]=t.split('/');return{n,sex:x,age:S.y-b,p:+p,s}});const d=(S.rc||{})[o]||0;if(d<0)l=l.slice(0,d);for(let q=0;q<d;q++)l.push({n:PRE[i]+WD[(q+7)%15]+'ニセイ',sex:q%2?'牝':'牡',age:2,p:58+ +rate+q%7,s:'芝'});
-  return l.map(h=>({...h,earn:Math.round((h.p-55)**2*Math.max(0,h.age-1)*12)+((S.re||{})[h.n]||0)}))}
+  return l.map(h=>{const rn=Math.max(0,(h.age-2)*6),wn=Math.round(rn*(+rate)/100);return{...h,run:rn,win:wn,earn:initEarn118(rn,wn,h.p)+(rn>0?((S.re||{})[h.n]||0):0)}})}
  return(kind==1?['キング','ロード']:['クイーン','レディ','ミューズ']).map((t,q)=>{const h={n:PRE[i]+t,age:4+(q*3+i)%12};KEY.forEach((k,m)=>h[k]=hv(i*3+q+kind*5,m+ +rate%4));h.price=Math.round((KEY.reduce((a,k)=>a+h[k],0)/6-50)*(kind==1?400:250));return h})};
 const rvCard=i=>{const[o,,rate]=RV[i],s=RS[i]||{kind:-1},w=(S.rw||{})[o]||[0,0],funds=FUND[i]*10000+((S.rf||{})[o]||0),count=rvList(i,0).length;
  return{funds,count,rate:(+rate*2+w[0])/(200+w[1])*100,o,i,s}};
@@ -765,6 +765,10 @@ const hashS=s=>[...String(s)].reduce((a,c)=>a*31+c.charCodeAt(0),7);
 const clampStat=v=>Math.max(1,Math.min(100,Math.round(v)));
 const avg9=h=>STAT.reduce((a,[k])=>a+(h[k]||50),0)/9;
 function rivalHash82(str){let h=2166136261>>>0;const t=String(str);for(let i=0;i<t.length;i++){h^=(t.charCodeAt(i)+i*97)&0xffff;h=Math.imul(h,16777619)>>>0;h=(h^(h>>>13))>>>0}return h}
+function initEarn118(run,win,power){
+ if(!run||run<=0)return 0;
+ const perWin=350+Math.max(0,(power||55)-55)*55;
+ return Math.round((win||0)*perWin+Math.max(0,run-(win||0))*perWin*0.16)}
 function rivalStats(seed,power,surf){const o={};STAT.forEach(([k])=>{let v=power+((rivalHash82(seed+'#82#'+k)%17)-8);if(surf=='ダ'&&k=='pw')v+=5;if(surf=='芝'&&k=='ac')v+=3;o[k]=clampStat(v)});return o}
  
 
@@ -783,8 +787,9 @@ function ensureRivals(){
  S.rivals=RV.map(([o,,rate,hs],i)=>{
   let list=hs.split(';').map((t,idx)=>{const[n,b,sex,p,s]=t.split('/');let age=S.y-+b,power=+p;
    if(idx>=12){age=2+(idx%2);power=42+((i*7+idx*5)%15)} 
-   const x=fixHorse({id:i+'-'+idx,n,sex,age,surf:s,kind:'race',...rivalStats(n,power,s),run:Math.max(0,(age-2)*6),win:0,earn:Math.max(0,Math.round((power-55)**2*Math.max(0,age-1)*12))+((S.re||{})[n]||0)});
-   x.win=Math.round(x.run*rate/100);return x});
+   const x=fixHorse({id:i+'-'+idx,n,sex,age,surf:s,kind:'race',...rivalStats(n,power,s),run:Math.max(0,(age-2)*6),win:0,earn:0});
+   x.win=Math.round(x.run*rate/100);
+   x.earn=initEarn118(x.run,x.win,power)+(x.run>0?((S.re||{})[n]||0):0);return x});
   const d=(S.rc||{})[o]||0;
   if(d<0)list=list.slice(0,Math.max(8,list.length+d));
   for(let q=0;q<d;q++)list.push(fixHorse({id:i+'-x'+q,n:PRE[i]+WD[(q+7)%15]+'ニセイ',sex:q%2?'牝':'牡',age:2,surf:'芝',kind:'race',...rivalStats(PRE[i]+q,58+ +rate+q%7,'芝')}));
@@ -19397,6 +19402,7 @@ function histHtml44(h){
  
 const open44=new Map();
 window.toggle44=(btn,key)=>{
+ if(typeof pinEl118=='function')pinEl118(btn);
  const card=btn.closest('.c')||btn.parentNode;
  const panel=card?card.querySelector(`[data-panel44="${key}"]`):null;
  if(!panel)return;
@@ -35189,8 +35195,9 @@ function buildCentralFarmE117(legacy,i){
   const[n,b,sex,p,s]=t.split('/');let age=S.y-+b,power=+p;
   const x=fixHorse({id:i+'-'+idx,n,sex,age,surf:s,kind:'race',
    ...rivalStats(n,power,s),run:Math.max(0,(age-2)*6),win:0,
-   earn:Math.max(0,Math.round((power-55)**2*Math.max(0,age-1)*12))+((legacy.re||{})[n]||0)});
-  x.win=Math.round(x.run*rate/100);return x});
+   earn:0});
+  x.win=Math.round(x.run*rate/100);
+  x.earn=initEarn118(x.run,x.win,power)+(x.run>0?((legacy.re||{})[n]||0):0);return x});
  const d=(legacy.rc||{})[o]||0;
  if(d<0)list=list.slice(0,Math.max(8,list.length+d));
  for(let q=0;q<d;q++)list.push(fixHorse({id:i+'-x'+q,
@@ -39605,8 +39612,9 @@ function buildCentralFarm117(legacy,i){
   const[n,b,sex,p,s]=t.split('/');let age=S.y-+b,power=+p;
   const x=fixHorse({id:i+'-'+idx,n,sex,age,surf:s,kind:'race',
    ...rivalStats(n,power,s),run:Math.max(0,(age-2)*6),win:0,
-   earn:Math.max(0,Math.round((power-55)**2*Math.max(0,age-1)*12))+((legacy.re||{})[n]||0)});
-  x.win=Math.round(x.run*rate/100);return x});
+   earn:0});
+  x.win=Math.round(x.run*rate/100);
+  x.earn=initEarn118(x.run,x.win,power)+(x.run>0?((legacy.re||{})[n]||0):0);return x});
  const d=(legacy.rc||{})[o]||0;
  if(d<0)list=list.slice(0,Math.max(8,list.length+d));
  for(let q=0;q<d;q++)list.push(fixHorse({id:i+'-x'+q,
@@ -39673,7 +39681,9 @@ function migrateRivals117(){
    if(!pk||!Array.isArray(pk.rivals))return;
    pk.rivals.forEach(rv=>{
     if(rv&&OWNER117[rv.name]&&!rv.owner109)
-     rv.owner109=fixedOwner117(rv.name)})});
+     rv.owner109=fixedOwner117(rv.name);
+    if(rv)(rv.horses||[]).forEach(x=>{
+     if(x&&!(x.run>0)&&x.earn)x.earn=0})})});
  }catch(e){}}
  
 
@@ -42656,8 +42666,20 @@ function addRelBtns124(app){
   b.addEventListener('click',()=>relOpen124(name));
   row.appendChild(b)})}
 /* ライバル馬の詳細にも「関係」ボタン (v123 と同じ作法) */
+function pinEl118(el){
+ if(!el||!el.getBoundingClientRect)return;
+ const top0=el.getBoundingClientRect().top;
+ const pin=()=>{try{
+   if(!document.contains(el))return;
+   const dy=el.getBoundingClientRect().top-top0;
+   if(Math.abs(dy)>1)window.scrollBy(0,dy)}catch(e){}};
+ pin();
+ if(window.requestAnimationFrame)
+  requestAnimationFrame(()=>{pin();requestAnimationFrame(pin)});
+ [50,150,350].forEach(ms=>setTimeout(pin,ms))}
 const rvDetailPrev124=window.rvDetail;
 window.rvDetail=(el,i,kind,idx)=>{
+ pinEl118(el);
  const r=rvDetailPrev124(el,i,kind,idx);
  try{
   const d=el.nextElementSibling;
@@ -44081,7 +44103,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.117.1';
+const VERSION_V141='0.118.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -46556,8 +46578,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.117.1';
+const VERSION_V143='0.118.0';
 const CHANGELOG_V143=[
+ {v:'0.118.0',items:['ライバル牧場で各馬の詳細を開いた時に画面が下へ飛ぶ問題を直しました。開いたボタンの位置を固定し、開閉してもその場面でとどまります（馬カード内のタブ切り替えも同様）','ライバル牧場の初期保有馬の賞金を見直しました。0戦の馬に賞金が付いていた不整合を直し、賞金は出走数と勝利数から計算するようにしました（強い馬ほど1勝の単価が高い計算）。既存セーブでも、0戦なのに賞金が残っているライバル馬は自動で賞金0に直ります']},
  {v:'0.117.1',items:['関係ラベルの表記を直しました（因縁の最上位は「永遠の宿敵」）']},
  {v:'0.117.0',items:['馬同士の関係性を整理しました。「仲良し」と「同厩舎の仲間」を「仲良し」に、「因縁」と「同期のライバル」を「因縁」に統合し、「血縁の絆」は兄弟だけに付くようにしました（親子には付きません）','関係の上がり方を全体的に緩やかにしました。併せ調教の仲良しは1回+0.8、対戦の因縁も小さめになり、宿敵までは大きなレースで約9戦、親友までは併せ調教約9回が目安です。初期値も小さめになりました','関係の深さで呼び方が変わるようになりました（因縁→宿敵→永遠の宿敵、仲良し→親友→相棒、憧れ→強い憧れ→心の師匠、苦手→天敵、血縁の絆→固い血縁 など）','既存セーブの関係値は、仲間→仲良し・同期→因縁へ合算して引き継ぎます（上限で丸め）。セーブ形式に変更はありません']},
  {v:'0.116.2',items:['併せ調教で深まる馬同士の「仲良し」の上がり方を緩やかにしました（1回あたり +2.2 → +1.2）。「親友」表示までは約7回、上限（20）までは約17回の併せ調教が必要です。既存セーブで既に付いている関係値はそのままです','他の数値・ゲーム内容・セーブ形式に変更はありません']},
