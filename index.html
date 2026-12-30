@@ -44294,7 +44294,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.121.4';
+const VERSION_V141='0.121.5';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -44594,24 +44594,31 @@ var b=$('banner142');if(!b)return;
 if(!text){b.style.display='none';return}
 b.innerHTML='<span></span>';b.firstChild.textContent=text;b.style.display='';
 if(ms)setTimeout(function(){if(b.textContent==text)b.style.display='none'},ms)}
+function popOf142(o){
+if(o.e.pop)return o.e.pop;
+var s=[...B.runners].sort(function(a,b){
+return (a.e.oddsWin||999)-(b.e.oddsWin||999)});
+var i=s.indexOf(o);return i>=0?i+1:0}
 function renderStand142(){
 var el=$('stand142');if(!el||!B)return;
 var lead=sortedB();
 el.innerHTML=lead.map(function(o,i){
+var p=popOf142(o);
 return '<div class="srow142"><span>'+(i+1)+'位</span>'+gate(o)
 +' <span class="d" style="background:'+o.e.col+'"></span>'
 +(o.e.own?'<span class="own">★'+esc(o.e.name)+'</span>':esc(o.e.name))
-+' <small>'+esc(o.e.tactic)+'</small></div>'}).join('');
++' <small>'+esc(o.e.tactic)+(p?'・'+p+'番人気':'')+'</small></div>'}).join('');
 var t=$('sideT142');
 if(t)t.textContent=B.state=='done'?'着順':'順位速報'}
 function renderEntries142(){
 var el=$('stand142');if(!el||!B)return;
 el.innerHTML=[...B.runners].sort(function(a,b){return a.no-b.no})
 .map(function(o){
+var p=popOf142(o);
 return '<div class="srow142">'+gate(o)
 +' <span class="d" style="background:'+o.e.col+'"></span>'
 +(o.e.own?'<span class="own">★'+esc(o.e.name)+'</span>':esc(o.e.name))
-+' <small>'+esc(o.e.tactic)+'・'+esc(o.e.jkName)+'</small></div>'}).join('')}
++' <small>'+esc(o.e.tactic)+'・'+esc(o.e.jkName)+(p?'・'+p+'番人気':'')+'</small></div>'}).join('')}
 function settleB142(card,order){
 if(card.doneRace)return null;
 var own=(typeof ownHorseOfCardV11=='function')
@@ -46770,8 +46777,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.121.4';
+const VERSION_V143='0.121.5';
 const CHANGELOG_V143=[
+ {v:'0.121.5',items:['レース画面（B案）の順位欄（順位速報・着順）に、各馬の人気（○番人気）を表示するようにしました。戦法の横に「戦法・○番人気」の形で出ます。レース開始前の出走表でも、騎手名の後ろに人気が付きます。人気は出走表の単勝オッズ順で確定しているもので、レース中の表示追加のみで、着順や計算は従来通りです']},
  {v:'0.121.4',items:['財務の分類で、馬券の買い方によっては購入額が「その他経費」に入ってしまう問題を直しました。対象はスマート購入（ながし・ボックス・フォーメーション等）、馬券カゴの一括購入、WIN5の購入で、いずれも「馬券購入」に計上されます。あわせて他の収支も点検し、WIN5の払戻（→馬券払戻）、WIN5の取消・馬券グループの取消・抽選漏れや除外に伴う返金（→馬券返金）、ロッジの増棟・改築費用（→施設建設・強化）、支払い期限切れの違約金（→違約金）も正しい欄に入るよう直しました。既に「その他」へ記録されてしまった馬券分は、保存されている馬券の記録から判別できる範囲で、読み込み時に正しい欄へ振り替えます（ロッジ・違約金の過去分は記録から判別できないため、今後分から正しく計上されます）']},
  {v:'0.121.3',items:['財務タブの「観光・グッズ収入」ボックスで、宿泊収入の概要（宿泊人数・単価・定員・室数・週上限）が1行に長く続いて横長になっていたのを、宿泊人数・単価までと、定員・室数・週上限からの2段に書き分けました。表示だけの変更で、文言・数値・計算は従来通りです']},
  {v:'0.121.2',items:['内部処理の同名重複を整理しました。自牧場で結成したシンジゲートの種牡馬の重複を直す移行処理が、処理名の重なりのため動かなくなっていたので、名前を分けて復活させました（通常のセーブでは変化はありません。重複が残っていたセーブでは、種牡馬が1頭に整理され、シンジゲートとの結び付きが正しい種牡馬に直ります）','あわせて、レース結果の表示で使われていなかった古い重複定義（括弧の表記が違うために一度も対象を見つけられなかった側）を削除しました。実際に使われている側の処理はそのままのため、結果画面の表示は従来通りです','ゲーム内容・数値・セーブ形式に変更はありません']},
