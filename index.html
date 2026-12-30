@@ -7635,10 +7635,10 @@ settle=(r,list)=>{
   for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++){
    const a=top[i],b=top[j];
    const close=Math.abs(a.rank-b.rank)<=2;
-   relAdd14(a.name,b.name,close?0.7:0.35,0)}
+   relAdd14(a.name,b.name,close?0.55:0.3,0)}
   if(ownName)participants.forEach(p=>{
    if(p.name!=ownName)relAdd14(ownName,p.name,
-    p.rank<=5||ownIdx+1<=5?0.5:0.2,0)});
+    p.rank<=5||ownIdx+1<=5?0.4:0.15,0)});
   participants.forEach(p=>{
    raceMot14(p.h,p.rank);
    raceGrowth14(p.h,p.rank);
@@ -7818,7 +7818,7 @@ window.trainV11=(i,id)=>{
    ensureMot14(partner);
    h.mot=clamp14(h.mot+3,0,100);
    partner.mot=clamp14(partner.mot+2,0,100);
-   relAdd14(h.n,partner.n,0,1.2);
+   relAdd14(h.n,partner.n,0,0.8);
    const text=`併せ相手 ${partner.n} と併せ調教${gains.length?'('+gains.join('・')+')':''} 疲労+6・仲が深まりました`;
    h.lastTrain={week:absWeek(),text:(h.lastTrain?h.lastTrain.text+' / ':'')+text,auto:0};
    say(`${h.n}は${partner.n}と併せ調教を行いました${gains.length?'('+gains.join('・')+')':''}(疲労+6)`)}}
@@ -19745,11 +19745,11 @@ const CHANGELOG_V46=[
 
 
 const REL_KINDS46=[
- ['rival','因縁',v=>v>=8?'宿敵':'因縁'],
- ['friend','仲良し',v=>v>=8?'親友':'仲良し'],
- ['admire','憧れの存在'],['admired','憧れられている'],
- ['weak','苦手な相手'],['strong','得意な相手'],
- ['mate','同厩舎の仲間'],['blood','血縁の絆'],['sync','同期のライバル']];
+ ['rival','因縁',v=>v>=15?'生涯の宿敵':v>=8?'宿敵':'因縁'],
+ ['friend','仲良し',v=>v>=15?'相棒':v>=8?'親友':'仲良し'],
+ ['admire','憧れの存在',v=>v>=9?'心の師匠':v>=5?'強い憧れ':'憧れの存在'],['admired','憧れられている',v=>v>=9?'雲の上の存在':v>=5?'目標にされている':'憧れられている'],
+ ['weak','苦手な相手',v=>v>=5?'天敵':'苦手な相手'],['strong','得意な相手',v=>v>=5?'相性のいい相手':'得意な相手'],
+ ['blood','血縁の絆',v=>v>=5?'固い血縁':'血縁の絆']];
 function relEnsure46(r){
  if(!r)return r;
  ['admireA','admireB','weakA','weakB','mate','blood','sync']
@@ -19875,17 +19875,16 @@ function relTouchAttr46(pa,pb,amount){
  const sameStable=a.stable&&b.stable&&a.stable==b.stable;
  const paPar=relParents46(a),pbPar=relParents46(b);
  const blood=(paPar.sn&&paPar.sn==pbPar.sn)
-  ||(paPar.dn&&paPar.dn==pbPar.dn)
-  ||paPar.sn==b.n||paPar.dn==b.n||pbPar.sn==a.n||pbPar.dn==a.n;
+  ||(paPar.dn&&paPar.dn==pbPar.dn);
  const byA=relBirthYear46(a),byB=relBirthYear46(b);
  const sync=byA&&byA==byB;
  if(!sameRanch&&!sameStable&&!blood&&!sync)return;
  const r=relPair46(a.n,b.n,true);if(!r)return;
  const amt=amount||0.15;
  if(sameRanch||sameStable)
-  r.mate=Math.min(12,(r.mate||0)+amt);
+  r.friend=Math.min(20,(r.friend||0)+Math.min(amt,0.25)*0.6);
  if(blood)r.blood=Math.min(12,(r.blood||0)+amt*1.4);
- if(sync)r.sync=Math.min(12,(r.sync||0)+amt);
+ if(sync)r.rival=Math.min(20,(r.rival||0)+Math.min(amt,0.25)*0.6);
  r.last=absWeek()}
  
 function relDirected46(from,to,kind,delta){
@@ -19950,10 +19949,10 @@ settle=function(r,list){
     +((winner.p.h.pop||50)-(x.p.h.pop||50))/4;
    if(x.rank<=8&&diff>3){
     relDirected46(x.name,winner.name,'admire',
-     Math.min(0.5,0.12+diff*0.02));
+     Math.min(0.4,0.1+diff*0.02));
     const pair=relPair46(x.name,winner.name,false);
     if(pair&&(pair.meet||0)>=2)
-     relDirected46(x.name,winner.name,'weak',0.22)}
+     relDirected46(x.name,winner.name,'weak',0.18)}
     
    relTouchAttr46(winner.p,x.p,0.12)});
    
@@ -19985,7 +19984,7 @@ window.trainV11=function(i,id){
     const pb={h:partner,owner:'自牧場',mode:S.mode||'central'};
     relTouchAttr46(pa,pb,0.5);
     const r=relPair46(h.n,partner.n,true);
-    if(r)r.mate=Math.min(12,(r.mate||0)+0.8);
+    if(r)relEnsure46(r);
     if(avg9(partner)-avg9(h)>=6)
      relDirected46(h.n,partner.n,'admire',0.4);
     if(avg9(h)-avg9(partner)>=6)
@@ -20040,6 +20039,11 @@ drawRaceCardV11=function(card,warning){
 function seedRel46(){
  if(!S||!S.me)return;
  try{
+  if(!S.rel117mig){S.rel117mig=1;
+   Object.values(S.rel||{}).forEach(r=>{relEnsure46(r);
+    r.friend=Math.min(20,(r.friend||0)+(r.mate||0));
+    r.rival=Math.min(20,(r.rival||0)+(r.sync||0));
+    r.mate=0;r.sync=0})}
   const pools=relHorsePools46();
   if(!(S.hs||[]).length||!(S.rivals||[]).length
    ||pools.length<20)return;
@@ -20083,19 +20087,17 @@ function seedRel46(){
     let made=false;
     if(hashPct(seed+'mate')<35){
      const r=relPair46(pa.h.n,pb.h.n,true);
-     r.mate=Math.max(r.mate||0,2+hashPct(seed+'mv')%25/10);
+     r.friend=Math.max(r.friend||0,1.5+hashPct(seed+'mv')%16/10);
      made=true}
     const byA=relBirthYear46(pa.h),byB=relBirthYear46(pb.h);
     if(byA&&byA==byB&&hashPct(seed+'sync')<50){
      const r=relPair46(pa.h.n,pb.h.n,true);
-     r.sync=Math.max(r.sync||0,2.5+hashPct(seed+'sv')%25/10);
+     r.rival=Math.max(r.rival||0,1.5+hashPct(seed+'sv')%16/10);
      made=true}
     const parA=relParents46(pa.h),parB=relParents46(pb.h);
-    if((parA.sn&&parA.sn==parB.sn)||(parA.dn&&parA.dn==parB.dn)
-     ||parA.sn==pb.h.n||parA.dn==pb.h.n
-     ||parB.sn==pa.h.n||parB.dn==pa.h.n){
+    if((parA.sn&&parA.sn==parB.sn)||(parA.dn&&parA.dn==parB.dn)){
      const r=relPair46(pa.h.n,pb.h.n,true);
-     r.blood=Math.max(r.blood||0,3.5+hashPct(seed+'bv')%25/10);
+     r.blood=Math.max(r.blood||0,2.5+hashPct(seed+'bv')%16/10);
      made=true}
     const diff=(avg9(pa.h)-avg9(pb.h))
      +((pa.h.pop||50)-(pb.h.pop||50))/4;
@@ -20103,7 +20105,7 @@ function seedRel46(){
      const from=diff>0?pb.h.n:pa.h.n;
      const to=diff>0?pa.h.n:pb.h.n;
      relDirected46(from,to,'admire',
-      2+hashPct(seed+'av')%25/10);
+      1.5+hashPct(seed+'av')%16/10);
      made=true}
     if(made)bump(pa.h.n,pb.h.n)}});
    
@@ -20115,7 +20117,7 @@ function seedRel46(){
     if(st.h.n==p.h.n||(counts[p.h.n]||0)>=4)return;
     if(hashPct(p.h.n+'->'+st.h.n+'star')<7){
      relDirected46(p.h.n,st.h.n,'admire',
-      2+hashPct(p.h.n+st.h.n+'sv2')%20/10);
+      1.5+hashPct(p.h.n+st.h.n+'sv2')%16/10);
      bump(p.h.n,st.h.n)}})});
   pools.forEach(p=>{p.h.relSeed46=1});
   save();
@@ -42400,8 +42402,8 @@ let relNodes124=[];
  
 const RELCHART_STYLE124={
  blood:{color:'#b03a2e',label:'血縁'},
- rival:{color:'#7d3c98',label:'因縁・宿敵'},
- friend:{color:'#2471a3',label:'仲良し・親友'},
+ rival:{color:'#7d3c98',label:'因縁〜生涯の宿敵'},
+ friend:{color:'#2471a3',label:'仲良し〜相棒'},
  admire:{color:'#d4820a',label:'憧れ'},
  admired:{color:'#d4820a',label:'憧れ'},
  weak:{color:'#616a6b',label:'苦手な相手'},
@@ -44079,7 +44081,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.116.2';
+const VERSION_V141='0.117.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -46554,8 +46556,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.116.2';
+const VERSION_V143='0.117.0';
 const CHANGELOG_V143=[
+ {v:'0.117.0',items:['馬同士の関係性を整理しました。「仲良し」と「同厩舎の仲間」を「仲良し」に、「因縁」と「同期のライバル」を「因縁」に統合し、「血縁の絆」は兄弟だけに付くようにしました（親子には付きません）','関係の上がり方を全体的に緩やかにしました。併せ調教の仲良しは1回+0.8、対戦の因縁も小さめになり、宿敵までは大きなレースで約9戦、親友までは併せ調教約9回が目安です。初期値も小さめになりました','関係の深さで呼び方が変わるようになりました（因縁→宿敵→生涯の宿敵、仲良し→親友→相棒、憧れ→強い憧れ→心の師匠、苦手→天敵、血縁の絆→固い血縁 など）','既存セーブの関係値は、仲間→仲良し・同期→因縁へ合算して引き継ぎます（上限で丸め）。セーブ形式に変更はありません']},
  {v:'0.116.2',items:['併せ調教で深まる馬同士の「仲良し」の上がり方を緩やかにしました（1回あたり +2.2 → +1.2）。「親友」表示までは約7回、上限（20）までは約17回の併せ調教が必要です。既存セーブで既に付いている関係値はそのままです','他の数値・ゲーム内容・セーブ形式に変更はありません']},
  {v:'0.116.1',items:['血統欄の関係図で、自分の保有馬の名前には他の画面と同じく★を付けるようにしました（中心の馬を選ぶプルダウン、図の中心と周りの馬、図の下の一覧が対象です）','ライバル欄の関係図で、他の牧場との関係性がまだ無い牧場を選んだときも、その牧場を中心にした図を表示するようにしました（関係が生まれると今までどおり周りに牧場と線が表示されます）','ゲーム内容・数値・セーブ形式に変更はありません']},
  {v:'0.116.0',items:['ライバル欄のレイアウトを変更しました。「ライバル牧場」と「関係図」のタブを画面の一番上に横長で並べ、中央競馬／地方競馬の切り替えは「ライバル牧場」タブの中に置きました（「関係図」タブでは中央／地方の切り替えは出ません）','ライバル牧場の一覧・関係性ボタン・関係図の内容や、ゲーム内容・数値に変更はありません']},
