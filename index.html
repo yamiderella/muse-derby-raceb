@@ -674,12 +674,12 @@ function autoSums691(){
    ?{farm:d.s.me.farm,y:d.s.y,m:d.s.m,w:d.s.w,t:d.t}:null);
  window.__autoSums691={raw:raw,list:list};
  return list}
-const act3=act;act=(a,i,j)=>{const df=a=='start'?+$('df').value:0;act3(a,i,j);if(a=='start'){S.df=df;S.money=[100000,50000,20000][df];save();draw()}};
+const act3=act;act=(a,i,j)=>{const df=a=='start'?+$('df').value:0;const wt120=a=='start'&&$('wt')?$('wt').value:'0';act3(a,i,j);if(a=='start'){S.df=df;S.world2yo=wt120=='2'?1:0;S.money=[100000,50000,20000][df];save();draw()}};
 const draw4=draw;draw=()=>{
  if(S.me){while(own('foals').length&&S.hs.length<cap()){const k=S.foals.findIndex(f=>foalReady49(f));if(k<0)break;const f=S.foals.splice(k,1)[0];f.age=ageY(f);f.kind='race';S.hs.push(f);say(f.n+'が入厩')}
   if(S.mk!=S.y*12+S.m){S.mk=S.y*12+S.m;while(S.market.length<15){const x=horse(2,I(30,58)),b=+MG[S.mg][3]*2;x.sp+=b;x.st+=b;S.market.push(x)}save()}}
  draw4();const app=$('app');
- if(!S.me){app.querySelector('h2').insertAdjacentHTML('beforebegin','<h2>難易度</h2><select id="df" style="width:100%;font:inherit;padding:10px"><option value="0">やさしい(資金10億円・勝ちやすい・ライバル弱め)</option><option value="1" selected>ふつう(5億円・少し能力アップ・ライバル普通)</option><option value="2">むずかしい(2億円・能力どおり・ライバル強め)</option></select>');app.insertAdjacentHTML('beforeend',autos());return}
+ if(!S.me){app.querySelector('h2').insertAdjacentHTML('beforebegin','<h2>難易度</h2><select id="df" style="width:100%;font:inherit;padding:10px"><option value="0">やさしい(資金10億円・勝ちやすい・ライバル弱め)</option><option value="1" selected>ふつう(5億円・少し能力アップ・ライバル普通)</option><option value="2">むずかしい(2億円・能力どおり・ライバル強め)</option></select><h2>世界の始まり方</h2><select id="wt" style="width:100%;font:inherit;padding:10px"><option value="0" selected>通常スタート（ライバルは実績のある馬を持っている）</option><option value="2">2歳スタート（ライバルの競走馬は全頭2歳・各牧場に繁殖牝馬と種牡馬が1頭ずつ）</option></select>');app.insertAdjacentHTML('beforeend',autos());return}
  const nav=app.querySelector('nav'),find=t=>[...nav.querySelectorAll('button')].find(e=>e.textContent==t),ob=find('オプション'),top=app.querySelector('.top'),w=document.createElement('div'),nx=top.lastElementChild;
  ob.style.cssText='font-size:11px;padding:2px 8px;margin-bottom:4px';w.style.textAlign='right';top.append(w);w.append(ob,document.createElement('br'),nx);
  nav.insertAdjacentHTML('beforeend',btn('セリ','tab',7,0,0,tab==7?'a':''));nav.style.gridTemplateColumns='repeat(4,1fr)';
@@ -19394,80 +19394,130 @@ function seedHist44(){
      h.hist44.sort((a,b)=>b[0]-a[0]);
      h.hist44=h.hist44.slice(0,HIST_CAP44)}});
  }catch(e){}}
-function synthHist119(h){
+function genPast120(h,mode){
  try{
-  if(!h)return[];
+  if(!h)return false;
   const real=Array.isArray(h.hist44)?h.hist44:[];
-  const resRun=(h.run||0)-real.length;
-  if(resRun<=0)return[];
   let realWin=0,realEarn=0;
   real.forEach(z=>{if(z&&z[6]==1)realWin++;realEarn+=(z&&z[7])||0});
+  const resRun=(h.run||0)-real.length;
   const resWin=Math.max(0,Math.min(resRun,(h.win||0)-realWin));
-  const resEarn=Math.max(0,(h.earn||0)-realEarn);
-  let seed=7;const sk=String(h.n||'')+'|'+String(h.id||'')+'|'+resRun+'|'+resWin+'|'+resEarn;
+  if(resRun<=0)return false;
+  let seed=11;const sk=String(h.n||'')+'|'+String(h.id||'')+'|'+resRun+'|'+resWin+'|past120';
   for(let i=0;i<sk.length;i++)seed=(seed*31+sk.charCodeAt(i))>>>0;
   const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-  const ageNow=(typeof ageY=='function')?ageY(h):(h.age||5);
-  const birthY=S.y-ageNow;
+  const ageNow=ageY(h),birthY=S.y-ageNow;
   const startAbs=absWeekOf14(birthY+2,7,1);
   let endAbs=startAbs+resRun*6+47;
   if(real.length){let fr=Infinity;real.forEach(z=>{if(z&&z[0]&&z[0]<fr)fr=z[0]});if(fr<Infinity)endAbs=Math.min(endAbs,fr-1)}
   endAbs=Math.min(endAbs,absWeek()-1);
-  if(endAbs<startAbs)return[];
-  let mode=S.mode||'central';
-  try{const packs=[[S,S.mode||'central'],[S.alt,S.alt&&S.alt.mode]];
-   for(const pr of packs){const pk=pr[0];if(!pk||!Array.isArray(pk.rivals))continue;
-    if(pk.rivals.some(rv=>rv&&((rv.horses||[]).includes(h)||(rv.studs||[]).includes(h)||(rv.mares||[]).includes(h)))){mode=pr[1];break}}}catch(e){}
+  if(endAbs<startAbs){h.past120=1;return false}
   const local=mode=='local';
   const surf=h.surf||'芝';
   const avg=avg9(h);
+  const offRate=avg>=75?0.45:avg>=65?0.55:avg>=55?0.65:0.75;
+  const nonWin=resRun-resWin;
+  const offCount=Math.round(nonWin*offRate);
+  const boardCount=nonWin-offCount;
   const span=Math.max(1,endAbs-startAbs);
   const weeks=[];
   for(let k=0;k<resRun;k++)weeks.push(startAbs+Math.floor((k+0.5)*span/resRun)+Math.floor(rnd()*3));
   weeks.sort((a,b)=>a-b);
   for(let k=1;k<weeks.length;k++)if(weeks[k]<=weeks[k-1])weeks[k]=weeks[k-1]+1;
-  const order=weeks.map((w,k)=>k);
-  for(let k=order.length-1;k>0;k--){const j=Math.floor(rnd()*(k+1));const tmp=order[k];order[k]=order[j];order[j]=tmp}
-  const winSet=new Set(order.slice(0,resWin));
+  const kinds=new Array(resRun).fill('off');
+  const idx=weeks.map((w,k)=>k);
+  for(let k=idx.length-1;k>0;k--){const j2=Math.floor(rnd()*(k+1));const tmp=idx[k];idx[k]=idx[j2];idx[j2]=tmp}
+  idx.slice(0,resWin).forEach(k=>kinds[k]='win');
+  idx.slice(resWin,resWin+boardCount).forEach(k=>kinds[k]='board');
   const dists=(local||surf=='ダ')?[1200,1400,1600,1700,1800,2100]:[1200,1400,1600,1800,2000,2200,2400];
   let winsBefore=0,gradedUsed=false;
-  const recs=weeks.map((aw,k)=>{
-   const ymw=ymwOfAbs14(aw);
-   const ageAt=ymw.y-birthY;
-   const isWin=winSet.has(k);
-   let rank;
-   if(isWin)rank=1;
-   else{const r=rnd();rank=r<0.34?2+Math.floor(rnd()*4):6+Math.floor(rnd()*9)}
-   const kindLbl=winsBefore==0?(k==0&&ageAt<=2?'新馬':'未勝利'):winsBefore==1?'1勝クラス':winsBefore==2?'2勝クラス':winsBefore==3?'3勝クラス':'オープン';
-   let name,venue,dist,grade='';
+  const boardRecs=[];const offByTier={};let offF=0;
+  weeks.forEach((aw,k)=>{
+   const ymw=ymwOfAbs14(aw);const ageAt=ymw.y-birthY;
+   let kindLbl,clsNum,pz;
+   if(local){
+    kindLbl=winsBefore==0?(k==0&&ageAt<=2?'新馬':'未勝利'):winsBefore==1?'C級':winsBefore==2?'B級':winsBefore==3?'A級':'オープン';
+    clsNum=kindLbl=='C級'?1:kindLbl=='B級'?2:kindLbl=='A級'?3:0;
+    pz=kindLbl=='新馬'?180:kindLbl=='未勝利'?120:kindLbl=='C級'?150:kindLbl=='B級'?200:kindLbl=='A級'?300:500;
+   }else{
+    kindLbl=winsBefore==0?(k==0&&ageAt<=2?'新馬':'未勝利'):winsBefore==1?'1勝クラス':winsBefore==2?'2勝クラス':winsBefore==3?'3勝クラス':'オープン';
+    clsNum=kindLbl=='1勝クラス'?1:kindLbl=='2勝クラス'?2:kindLbl=='3勝クラス'?3:0;
+    pz=kindLbl=='オープン'?2600:(PRIZE_V4[kindLbl]?PRIZE_V4[kindLbl][surf=='ダ'?1:0]:550);
+   }
    const vens=local?(LOCAL_VEN[ymw.m-1]||LOCAL_VEN[0]):(VEN[ymw.m-1]||VEN[0]);
-   venue=vens[Math.floor(rnd()*vens.length)];
-   dist=dists[Math.floor(rnd()*dists.length)];
+   const venue=vens[Math.floor(rnd()*vens.length)];
+   const dist=dists[Math.floor(rnd()*dists.length)];
+   const isF=h.sex=='牝'&&rnd()<0.18;
    const ageLbl=ageAt<=2?'2歳':ageAt==3?'3歳':'4歳以上';
-   name=venue+' '+ageLbl+(h.sex=='牝'&&rnd()<0.15?'牝馬':'')+kindLbl+' '+(local?'ダ':surf)+dist+'m';
-   let baseP=kindLbl=='新馬'||kindLbl=='未勝利'?550:kindLbl=='1勝クラス'?750:kindLbl=='2勝クラス'?1050:kindLbl=='3勝クラス'?1450:2200;
-   if(isWin&&avg>=78&&winsBefore>=3&&!gradedUsed){
-    try{const pool=(local?LOCAL_STAKES:RACES).filter(r=>r&&(local||r.s==surf));
+   let r={n:venue+' '+ageLbl+(isF?'牝馬':'')+kindLbl+' '+(local?'ダ':surf)+dist+'m',c:venue,s:local?'ダ':surf,d:dist,g:'',kind:kindLbl,cls:kindLbl=='新馬'?'新馬':kindLbl=='未勝利'?'未勝利':'条件',clsNum,p:pz};
+   const oc=kinds[k];
+   if(oc=='win'&&avg>=78&&winsBefore>=3&&!gradedUsed){
+    try{const pool=(local?LOCAL_STAKES:RACES).filter(z=>z&&(local||z.s==surf));
      if(pool.length){const gr=pool[Math.floor(rnd()*pool.length)];
-      name=gr.n||name;venue=gr.c||venue;dist=gr.d||dist;grade=local?'重賞':(gr.g||'重賞');baseP=gr.p||4000;gradedUsed=true}}catch(e){}}
-   const factor=rank==1?1:rank==2?0.4:rank==3?0.25:rank==4?0.15:rank==5?0.1:0;
-   const prize=Math.round(baseP*factor);
-   if(isWin)winsBefore++;
-   return[aw,name,venue,local?'ダ':surf,dist,grade,rank,prize,mode,'']});
-  const rawSum=recs.reduce((a,z)=>a+z[7],0);
-  if(resEarn<=0)recs.forEach(z=>z[7]=0);
-  else if(rawSum>0){const sc=resEarn/rawSum;let acc=0;
-   recs.forEach(z=>{z[7]=Math.round(z[7]*sc);acc+=z[7]});
-   const diff=resEarn-acc;
-   if(diff){let bi=0;recs.forEach((z,i)=>{if(z[7]>recs[bi][7])bi=i});recs[bi][7]=Math.max(0,recs[bi][7]+diff)}}
-  else if(recs.length)recs[0][7]=resEarn;
-  return recs;
- }catch(e){return[]}}
+      r={n:gr.n||r.n,c:gr.c||venue,s:gr.s||r.s,d:gr.d||dist,g:local?'':(gr.g||''),kind:'重賞',cls:'重賞',clsNum:0,p:gr.p||4000,gradeLabel:local?'地方重賞':undefined};
+      gradedUsed=true}}catch(e){}}
+   if(oc=='off'){
+    const tier=allowTier72(r,mode);
+    offByTier[tier]=(offByTier[tier]||0)+1;
+    if(isF)offF++;
+   }else{
+    const rank=oc=='win'?1:2+Math.floor(rnd()*4);
+    const al=allowance72(r,rank,h,mode,true);
+    const prize=winPrize72(r,rank)+al.total;
+    boardRecs.push([aw,r.n,r.c,r.s,r.d,(r.g||(local&&r.kind=='重賞'?'地方重賞':'')),rank,prize,mode,'']);
+    if(oc=='win')winsBefore++;
+   }});
+  const bt=ALLOW_BASE72[mode]||ALLOW_BASE72.central,rt=ALLOW_RANK72[mode]||ALLOW_RANK72.central;
+  let offEarn=0;Object.keys(offByTier).forEach(tg=>{offEarn+=offByTier[tg]*(((bt[tg]||0)+(rt[tg]||0)))});
+  h.hist44=real.concat(boardRecs).sort((a,b)=>b[0]-a[0]);
+  h.pastOff120=offByTier;h.pastOffF120=offF;h.pastOffEarn120=offEarn;
+  h.earn=realEarn+boardRecs.reduce((a,z)=>a+z[7],0)+offEarn;
+  h.past120=1;
+  return true;
+ }catch(e){try{h.past120=1}catch(_){}return false}}
+function pastOffHtml120(h){
+ try{
+  if(!h||!h.pastOff120)return'';
+  const cnt=Object.values(h.pastOff120).reduce((a,b)=>a+(+b||0),0);
+  if(!cnt)return'';
+  return`<div><small>他、着外${cnt}回${h.pastOffF120?`（うち牝馬限定${h.pastOffF120}回）`:''}・出走手当と着順奨励で ${yen(h.pastOffEarn120||0)}</small></div>`;
+ }catch(e){return''}}
+function ensurePast120(){
+ try{
+  if(typeof S==='undefined'||!S||!S.me)return;
+  if(S.world2yo&&Array.isArray(S.rivals)){
+   S.rivals.forEach((rv,i)=>{
+    if(!rv||rv.gen120)return;
+    (rv.horses||[]).forEach(x=>{
+     x.bym=curYM()-2*12-I(0,11);x.byd=I(1,28);x.age=ageY(x);
+     x.run=0;x.win=0;x.earn=0;x.cl=0;x.hist44=[];
+     delete x.past120;delete x.pastOff120;delete x.pastOffF120;delete x.pastOffEarn120;
+     x.price=evalPrice(x)});
+    const keep1=list=>{
+     if(!list||!list.length)return[];
+     return[[...list].sort((a,b)=>avg9(b)-avg9(a))[0]]};
+    rv.mares=keep1(rv.mares);rv.studs=keep1(rv.studs);
+    if(!rv.mares.length)rv.mares.push(genRivalHorse(rv,i,'mare'));
+    if(!rv.studs.length)rv.studs.push(genRivalHorse(rv,i,'stud'));
+    rv.gen120=1})}
+  const packs=[[S,S.mode||'central'],[S.alt,S.alt&&S.alt.mode]];
+  packs.forEach(([pk,md])=>{
+   if(!pk||!Array.isArray(pk.rivals))return;
+   pk.rivals.forEach(rv=>{
+    if(!rv)return;
+    [rv.horses,rv.studs,rv.mares].forEach(list=>{
+     (list||[]).forEach(h=>{
+      if(!h||h.past120)return;
+      const res=(h.run||0)-(Array.isArray(h.hist44)?h.hist44.length:0);
+      if(res>0)genPast120(h,md||'central')})})})});
+ }catch(e){}}
+const drawPrev120=draw;
+draw=function(){try{ensurePast120()}catch(e){}return drawPrev120.apply(this,arguments)};
+const ensureRivalsPrev120=ensureRivals;
+ensureRivals=function(){try{ensurePast120()}catch(e){}const r=ensureRivalsPrev120.apply(this,arguments);try{ensurePast120()}catch(e){}return r};
 function histList119(h){
  const real=(typeof histOf44=='function'?histOf44(h):(h&&h.hist44)||[]).slice();
- let synth=[];try{synth=synthHist119(h)}catch(e){}
- if(!synth.length)return real.sort((a,b)=>b[0]-a[0]);
- return real.concat(synth).sort((a,b)=>b[0]-a[0])}
+ return real.sort((a,b)=>b[0]-a[0])}
 function histHtml44(h){
  const list=histList119(h);
  if(!list.length){
@@ -19488,7 +19538,7 @@ function histHtml44(h){
   +`<div class="histScroll44"><table class="hist44">`
   +`<tr><th>日付</th><th>レース</th><th>競馬場</th><th>距離</th>`
   +`<th class="num">着順</th><th class="num">獲得賞金</th></tr>`
-  +rows+'</table></div>'}
+  +rows+'</table></div>'+pastOffHtml120(h)}
 
  
 const open44=new Map();
@@ -23890,7 +23940,7 @@ function histHtml523(h){
   +`<div class="histScroll44"><table class="hist44">`
   +`<tr><th>日付</th><th>レース</th><th>競馬場</th><th>距離</th>`
   +`<th class="num">着順</th><th class="num">獲得賞金</th></tr>`
-  +rows+'</table></div>'}
+  +rows+'</table></div>'+pastOffHtml120(h)}
 histHtml44=histHtml523;
 function postDraw523(){
  
@@ -44194,7 +44244,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.119.0';
+const VERSION_V141='0.120.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -46669,8 +46719,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.119.0';
+const VERSION_V143='0.120.0';
 const CHANGELOG_V143=[
+ {v:'0.120.0',items:['ライバルの初期馬の戦績明細を、表示のたびに作る方式から「保存方式」に切り替えました。明細は馬が作られた時（今のセーブでは初回表示時）に1回だけ生成してセーブに保存され、金額はゲーム内の賞金表と出走手当・着順奨励・内国産奨励の実ルールで計算します。総賞金は明細の合計に合わせ直されるため、旧セーブのライバル馬の総賞金は現実的な額に下がります。5着以内の記録は1件ずつ残し、着外はクラス別の回数だけを持って手当・奨励をまとめて計算します（牝馬は牝馬限定の内訳つき）','「はじめから」の設定に「世界の始まり方」を追加しました。「2歳スタート」を選ぶと、ライバルの競走馬は全頭2歳・実績なしで始まり、各牧場に繁殖牝馬と種牡馬が1頭ずついます（主人公と同じ立ち上がり方）。通常スタートは今まで通りです']},
  {v:'0.119.0',items:['レース間隔を中3週に統一しました。前走から3週あかないと次のレースに出られません（自馬の手動登録・スタッフの自動出走・NPCの出走すべて共通。前走から4週目以降が出走可能）。疲労の数値は変更していません','ライバル牧場に早期引退を入れました。年末の判定で「5歳以上で未勝利」または「6歳以上で1勝以下」の競走馬が引退します。牝馬は繁殖牝馬に空きがあれば繁殖入り、牡馬は売却され、引退した分は若馬の購入で補充されます','ライバルの初期保有馬に、過去のレース結果（戦績の明細）が付くようになりました。出走数・勝利数・総賞金と一致する明細を、馬ごとに決まった内容で表示します（セーブには保存しない表示専用で、ゲーム内で走った記録が上に積み上がります）。集計（リーディング等）には含まれません']},
  {v:'0.118.0',items:['ライバル牧場で各馬の詳細を開いた時に画面が下へ飛ぶ問題を直しました。開いたボタンの位置を固定し、開閉してもその場面でとどまります（馬カード内のタブ切り替えも同様）','ライバル牧場の初期保有馬の賞金を見直しました。0戦の馬に賞金が付いていた不整合を直し、賞金は出走数と勝利数から計算するようにしました（強い馬ほど1勝の単価が高い計算）。既存セーブでも、0戦なのに賞金が残っているライバル馬は自動で賞金0に直ります']},
  {v:'0.117.1',items:['関係ラベルの表記を直しました（因縁の最上位は「永遠の宿敵」）']},
