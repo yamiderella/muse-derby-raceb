@@ -3837,7 +3837,9 @@ act=(a,i,j)=>{
   if(S.m==12&&S.w==4){startYearEnd();save();draw();return}
   const list=ensurePackArr(S.mode,'pendingPay');
   for(let k=list.length-1;k>=0;k--)if(list[k].deadline<=absWeek()){
-   const penalty=Math.round(list[k].price*0.1);S.money-=penalty;
+   const penalty=Math.round(list[k].price*0.1);
+   if(typeof finWithCtx16=='function')finWithCtx16('違約金',()=>{S.money-=penalty});
+   else S.money-=penalty;
    say(`${list[k].horse.n}の支払い期限が切れ、違約金${yen(penalty)}で自動キャンセルされました`);
    list.splice(k,1)}}
  const h=S.hs&&S.hs[i];
@@ -9466,9 +9468,10 @@ function finClassify16(delta,stack){
  if(has(/processTourismWeekV12/))return'観光・グッズ収入';
  if(has(/facilityMaintenance/))return'施設維持費';
  if(has(/applyTrainingV11|trainV11/))return'調教費用';
- if(has(/buyBetV11/))return'馬券購入';
- if(has(/settleBetsV11|settleAllBets/))return'馬券払戻';
- if(has(/cancelBetV11|cancelAllBetsV11/))return'馬券返金';
+ if(has(/buyBetV11|buyBetSmart60|betCheckout61|win5Buy60/))return'馬券購入';
+ if(has(/settleBetsV11|settleAllBets|evalWin5_60/))return'馬券払戻';
+ if(has(/cancelBetV11|cancelAllBetsV11|cancelBetGroup60|win5Cancel60|refundExcluded54/))return'馬券返金';
+ if(has(/lodgeExtend111|lodgeRenovate111/))return'施設建設・強化';
  if(has(/injuryRoll14/))return'手術・処分費用';
  if(has(/buyItem/))return'アイテム購入';
  if(has(/completeYearEnd/))return delta>0?'シンジゲート・売却収入':'馬の購入';
@@ -11965,7 +11968,8 @@ buildRaceCardV11=(ownHorse,r)=>{
      if(b.key==key&&!b.settled){refund+=b.amountYen;return false}
      return true});
     if(refund>0){
-     S.money+=refund/10000;
+     if(typeof finWithCtx16=='function')finWithCtx16('馬券返金',()=>{S.money+=refund/10000});
+     else S.money+=refund/10000;
      say(`${ownHorse.n}の除外に伴い、${r.n}の馬券を取消して${yenFull23(refund)}返金しました`)}
     delete S.raceCards[key];
     return buildRaceCardV11(ownHorse,r)}}
@@ -13854,9 +13858,52 @@ function postDraw28(){
  
  
  }
+function migrateFinance1214(){
+ if(!S||!S.me||!S.fin16||!Array.isArray(S.fin16.entries))return false;
+ const f=S.fin16;
+ if(f.fin1214Migrated)return false;
+ f.fin1214Migrated=1;
+ if(!Array.isArray(S.bets)||!S.bets.length)return false;
+ const byWeek={};
+ S.bets.forEach(b=>{
+  if(!b||b.week==null)return;
+  const t=byWeek[b.week]||(byWeek[b.week]=
+   {'馬券購入':0,'馬券払戻':0,'馬券返金':0});
+  t['馬券購入']+=(b.amountYen||0)/10000;
+  if(b.settled&&(b.payoutYen||0)>0){
+   if(/返金/.test(b.result||''))
+    t['馬券返金']+=b.payoutYen/10000;
+   else t['馬券払戻']+=b.payoutYen/10000}});
+ let moved=false;
+ Object.entries(byWeek).forEach(([weekText,targets])=>{
+  const aw=+weekText;
+  Object.entries(targets).forEach(([cat,target])=>{
+   if(!(target>0))return;
+   const sign=cat=='馬券購入'?-1:1;
+   const otherCat=sign<0?'その他経費':'その他収入';
+   const existing=f.entries
+    .filter(e=>e.aw==aw&&e.cat==cat)
+    .reduce((sum,e)=>sum+Math.abs(e.amt||0),0);
+   let missing=target-existing;
+   if(missing<=0.000001)return;
+   const other=f.entries.find(e=>
+    e.aw==aw&&e.cat==otherCat&&sign*(e.amt||0)>0);
+   if(!other)return;
+   const amount=Math.min(missing,Math.abs(other.amt));
+   if(amount<=0.000001)return;
+   other.amt-=sign*amount;
+   let dest=f.entries.find(e=>e.aw==aw&&e.cat==cat);
+   if(!dest){
+    dest={aw,y:other.y,m:other.m,w:other.w,cat,amt:0};
+    f.entries.push(dest)}
+   dest.amt+=sign*amount;
+   moved=true})});
+ f.entries=f.entries.filter(e=>Math.abs(e.amt||0)>0.000001);
+ return moved}
 const drawPrevV28=draw;
 draw=()=>{
  if(migrateFinance28())save();
+ if(migrateFinance1214())save();
  drawPrevV28();
  postDraw28()};
 
@@ -44247,7 +44294,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.121.3';
+const VERSION_V141='0.121.4';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -46723,8 +46770,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.121.3';
+const VERSION_V143='0.121.4';
 const CHANGELOG_V143=[
+ {v:'0.121.4',items:['財務の分類で、馬券の買い方によっては購入額が「その他経費」に入ってしまう問題を直しました。対象はスマート購入（ながし・ボックス・フォーメーション等）、馬券カゴの一括購入、WIN5の購入で、いずれも「馬券購入」に計上されます。あわせて他の収支も点検し、WIN5の払戻（→馬券払戻）、WIN5の取消・馬券グループの取消・抽選漏れや除外に伴う返金（→馬券返金）、ロッジの増棟・改築費用（→施設建設・強化）、支払い期限切れの違約金（→違約金）も正しい欄に入るよう直しました。既に「その他」へ記録されてしまった馬券分は、保存されている馬券の記録から判別できる範囲で、読み込み時に正しい欄へ振り替えます（ロッジ・違約金の過去分は記録から判別できないため、今後分から正しく計上されます）']},
  {v:'0.121.3',items:['財務タブの「観光・グッズ収入」ボックスで、宿泊収入の概要（宿泊人数・単価・定員・室数・週上限）が1行に長く続いて横長になっていたのを、宿泊人数・単価までと、定員・室数・週上限からの2段に書き分けました。表示だけの変更で、文言・数値・計算は従来通りです']},
  {v:'0.121.2',items:['内部処理の同名重複を整理しました。自牧場で結成したシンジゲートの種牡馬の重複を直す移行処理が、処理名の重なりのため動かなくなっていたので、名前を分けて復活させました（通常のセーブでは変化はありません。重複が残っていたセーブでは、種牡馬が1頭に整理され、シンジゲートとの結び付きが正しい種牡馬に直ります）','あわせて、レース結果の表示で使われていなかった古い重複定義（括弧の表記が違うために一度も対象を見つけられなかった側）を削除しました。実際に使われている側の処理はそのままのため、結果画面の表示は従来通りです','ゲーム内容・数値・セーブ形式に変更はありません']},
  {v:'0.121.1',items:['v0.120.0の更新以降、偉業・辞典・馬と牧場の関係図・知名度・特性など一部の機能が表示されなくなっていた問題を修正しました。内部処理の名前が重なったことで、関係するプログラムが読み込まれなくなっていたことが原因です。ゲーム内容・数値・セーブ形式に変更はありません']},
