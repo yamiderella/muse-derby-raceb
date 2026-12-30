@@ -803,8 +803,8 @@ entries=(h,r,base)=>{
  ensureRivals();const now=absWeek();let pool=[];
  S.rivals.forEach((rv,i)=>rv.horses.forEach(x=>{const ay=ageY(x);if(ay<2||ay>8)return;if(r.f&&x.sex!='牝')return;if(r.a&&ay<r.a)return;if(r.b&&ay>r.b)return;pool.push({rv:i,x})}));
  if(r.g){const cap={G1:99,G2:91,G3:86}[r.g];const f=pool.filter(c=>avg9(c.x)<=cap);if(f.length>=11)pool=f}
- let cand=pool.filter(c=>c.x.surf==r.s&&c.x.last!=now);
- if(cand.length<11)cand=pool.filter(c=>c.x.last!=now);
+ let cand=pool.filter(c=>c.x.surf==r.s&&(c.x.last!=now&&(!c.x.last||now-c.x.last>=4)));
+ if(cand.length<11)cand=pool.filter(c=>(c.x.last!=now&&(!c.x.last||now-c.x.last>=4)));
  if(cand.length<11)cand=pool;
  cand=cand.map(c=>{const p=avg9(c.x);const score=r.g?p+R(0,10):-Math.abs(p-(base+8))+R(0,8);return{...c,score}}).sort((a,b)=>b.score-a.score);
  const picked=[],cnt={};
@@ -855,6 +855,20 @@ function rivalWeek(newYear){
    [...rv.horses,...rv.studs,...rv.mares].forEach(x=>{x.age++;x.price=evalPrice(x)});
    rv.foals.forEach(f=>f.age=S.y-f.born);
    for(let k=rv.foals.length-1;k>=0;k--)if(foalReady49(rv.foals[k])){const f=rv.foals.splice(k,1)[0];f.price=evalPrice(f);rv.horses.push(f);rivalLog(rv,`${f.n}が入厩`)}
+   const tgtE119=(()=>{try{
+     if(typeof isLocal=='function'&&isLocal()&&typeof rivalTargetsLocal117=='function')return rivalTargetsLocal117(rv.funds);
+     return rivalTargets(rv.funds)}catch(e){return{race:15,mare:10}}})();
+   [...rv.horses].filter(x=>(x.age>=5&&(x.win||0)<=0)||(x.age>=6&&(x.win||0)<=1)).forEach(x=>{
+    if(x.sex=='牝'&&rv.mares.length<(tgtE119.mare||0)){
+     rv.horses.splice(rv.horses.indexOf(x),1);x.kind='mare';rv.mares.push(x);
+     rivalLog(rv,`${x.n}が引退し繁殖入り`)}
+    else sellHorse(rv,rv.horses,x,'引退・売却')});
+   for(let q=0;q<6&&rv.horses.length<Math.min(tgtE119.race||15,20);q++){
+    const x=genRivalHorse(rv,i,'race');
+    if(!x||rv.funds<x.price*2)break;
+    if(rv.horses.some(h=>h.n==x.n))continue;
+    rv.funds-=x.price;rv.weekDelta-=x.price;rv.horses.push(x);
+    rivalLog(rv,`${x.n}を購入 -${yen(x.price)}`)}
    [...rv.horses].filter(x=>x.age>=9).forEach(x=>retireHorse(rv,x));
    [...rv.studs].filter(x=>x.age>22).forEach(x=>sellHorse(rv,rv.studs,x,'引退・売却'));
    [...rv.mares].filter(x=>x.age>22).forEach(x=>sellHorse(rv,rv.mares,x,'引退・売却'));
@@ -1515,6 +1529,7 @@ function reqText(r){
  return r.g=='G1'?'2勝クラス以上の馬':'1勝クラス以上の馬'}
 function eligible(h,r){if(!h||!r)return false;const age=ageY(h);
  if(age<r.a||age>r.b)return false;
+ if(h.lastRaceWeek&&absWeek()-h.lastRaceWeek<4)return false;
  if(r.f&&h.sex!='牝')return false;
  const cl=h.cl||0;
  if(r.kind=='新馬')return(h.run||0)==0&&cl==0;
@@ -1551,9 +1566,9 @@ entries=(h,r,base)=>{
   if(r.clsNum==3)return cl==3;
   if(r.kind=='OP'||r.kind=='L')return(r.b==2||(r.a==3&&r.b==3))?cl>=1:cl>=4;
   return true};
- let cand=pool.filter(c=>classOk(c)&&c.x.surf==r.s&&c.x.last!=now);
- if(cand.length<11)cand=pool.filter(c=>classOk(c)&&c.x.last!=now);
- if(cand.length<11)cand=pool.filter(c=>c.x.last!=now);
+ let cand=pool.filter(c=>classOk(c)&&c.x.surf==r.s&&(c.x.last!=now&&(!c.x.last||now-c.x.last>=4)));
+ if(cand.length<11)cand=pool.filter(c=>classOk(c)&&(c.x.last!=now&&(!c.x.last||now-c.x.last>=4)));
+ if(cand.length<11)cand=pool.filter(c=>!(c.x.last==now));
  if(cand.length<11)cand=pool;
  const target=(r.base||base||50)+8;
  cand=cand.map(c=>{const p=avg9(c.x);
@@ -2576,6 +2591,7 @@ const eligiblePrevV6=eligible;
 eligible=(h,r)=>{if(!isLocal())return eligiblePrevV6(h,r);
  if(!h||!r)return false;const age=ageY(h);
  if(age<r.a||age>r.b)return false;
+ if(h.lastRaceWeek&&absWeek()-h.lastRaceWeek<4)return false;
  if(r.f&&h.sex!='牝')return false;
  const cl=h.cl||0;
  if(r.kind=='新馬')return(h.run||0)==0&&cl==0;
@@ -6364,8 +6380,8 @@ entries=(h,r,base)=>{
   pool.push({rv:i,x})}));
  if(r.g){const cap={G1:99,G2:91,G3:86}[r.g];
   const f=pool.filter(c=>avg9(c.x)<=cap);if(f.length>=11)pool=f}
- let cand=pool.filter(c=>c.x.surf==r.s&&c.x.last!=now);
- if(cand.length<11)cand=pool.filter(c=>c.x.last!=now);
+ let cand=pool.filter(c=>c.x.surf==r.s&&(c.x.last!=now&&(!c.x.last||now-c.x.last>=4)));
+ if(cand.length<11)cand=pool.filter(c=>(c.x.last!=now&&(!c.x.last||now-c.x.last>=4)));
  if(cand.length<11)cand=pool;
  cand=cand.map(c=>{const p=avg9(c.x);
   const score=r.g?p+R(0,10):-Math.abs(p-(base+8))+R(0,8);
@@ -8087,6 +8103,7 @@ function eligibleAt14(h,r,aw){
  const{y}=ymwOfAbs14(aw);
  const ageAt=ageY(h)+(y-S.y);
  if(ageAt<r.a||ageAt>r.b)return false;
+ if(h.lastRaceWeek&&aw-h.lastRaceWeek<4)return false;
  if(r.f&&h.sex!='牝')return false;
  const cl=h.cl||0;
  if(r.kind=='新馬')return(h.run||0)==0&&cl==0;
@@ -8443,7 +8460,7 @@ function processAutoEntry14(){
    if(race&&eligible(h,race)){reason='出走登録'}
    else race=null}
   if(!race){
-   if(h.lastRaceWeek&&wk-h.lastRaceWeek<3)continue;
+   if(h.lastRaceWeek&&wk-h.lastRaceWeek<4)continue;
    if(ensureMot14(h)<30)continue;
    if((h.ft||0)>58)continue;
    const opts=options(h).filter(r=>{
@@ -12681,7 +12698,7 @@ processAutoEntry14=()=>{
   if(!h||h.pasture||injured14(h)||sick85(h))return;
   ensureId(h,S.mode||'central');
   if(regForHorseWeek14(h.id,wk)||regForHorseWeek14(h.id,nextWk))return;
-  if(h.lastRaceWeek&&nextWk-h.lastRaceWeek<3)return;
+  if(h.lastRaceWeek&&nextWk-h.lastRaceWeek<4)return;
   if(h.racedWeek==wk)return;
   if((h.ft||0)>58)return;
   if(ensureMot14(h)<30)return;
@@ -19377,8 +19394,82 @@ function seedHist44(){
      h.hist44.sort((a,b)=>b[0]-a[0]);
      h.hist44=h.hist44.slice(0,HIST_CAP44)}});
  }catch(e){}}
+function synthHist119(h){
+ try{
+  if(!h)return[];
+  const real=Array.isArray(h.hist44)?h.hist44:[];
+  const resRun=(h.run||0)-real.length;
+  if(resRun<=0)return[];
+  let realWin=0,realEarn=0;
+  real.forEach(z=>{if(z&&z[6]==1)realWin++;realEarn+=(z&&z[7])||0});
+  const resWin=Math.max(0,Math.min(resRun,(h.win||0)-realWin));
+  const resEarn=Math.max(0,(h.earn||0)-realEarn);
+  let seed=7;const sk=String(h.n||'')+'|'+String(h.id||'')+'|'+resRun+'|'+resWin+'|'+resEarn;
+  for(let i=0;i<sk.length;i++)seed=(seed*31+sk.charCodeAt(i))>>>0;
+  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  const ageNow=(typeof ageY=='function')?ageY(h):(h.age||5);
+  const birthY=S.y-ageNow;
+  const startAbs=absWeekOf14(birthY+2,7,1);
+  let endAbs=startAbs+resRun*6+47;
+  if(real.length){let fr=Infinity;real.forEach(z=>{if(z&&z[0]&&z[0]<fr)fr=z[0]});if(fr<Infinity)endAbs=Math.min(endAbs,fr-1)}
+  endAbs=Math.min(endAbs,absWeek()-1);
+  if(endAbs<startAbs)return[];
+  let mode=S.mode||'central';
+  try{const packs=[[S,S.mode||'central'],[S.alt,S.alt&&S.alt.mode]];
+   for(const pr of packs){const pk=pr[0];if(!pk||!Array.isArray(pk.rivals))continue;
+    if(pk.rivals.some(rv=>rv&&((rv.horses||[]).includes(h)||(rv.studs||[]).includes(h)||(rv.mares||[]).includes(h)))){mode=pr[1];break}}}catch(e){}
+  const local=mode=='local';
+  const surf=h.surf||'芝';
+  const avg=avg9(h);
+  const span=Math.max(1,endAbs-startAbs);
+  const weeks=[];
+  for(let k=0;k<resRun;k++)weeks.push(startAbs+Math.floor((k+0.5)*span/resRun)+Math.floor(rnd()*3));
+  weeks.sort((a,b)=>a-b);
+  for(let k=1;k<weeks.length;k++)if(weeks[k]<=weeks[k-1])weeks[k]=weeks[k-1]+1;
+  const order=weeks.map((w,k)=>k);
+  for(let k=order.length-1;k>0;k--){const j=Math.floor(rnd()*(k+1));const tmp=order[k];order[k]=order[j];order[j]=tmp}
+  const winSet=new Set(order.slice(0,resWin));
+  const dists=(local||surf=='ダ')?[1200,1400,1600,1700,1800,2100]:[1200,1400,1600,1800,2000,2200,2400];
+  let winsBefore=0,gradedUsed=false;
+  const recs=weeks.map((aw,k)=>{
+   const ymw=ymwOfAbs14(aw);
+   const ageAt=ymw.y-birthY;
+   const isWin=winSet.has(k);
+   let rank;
+   if(isWin)rank=1;
+   else{const r=rnd();rank=r<0.34?2+Math.floor(rnd()*4):6+Math.floor(rnd()*9)}
+   const kindLbl=winsBefore==0?(k==0&&ageAt<=2?'新馬':'未勝利'):winsBefore==1?'1勝クラス':winsBefore==2?'2勝クラス':winsBefore==3?'3勝クラス':'オープン';
+   let name,venue,dist,grade='';
+   const vens=local?(LOCAL_VEN[ymw.m-1]||LOCAL_VEN[0]):(VEN[ymw.m-1]||VEN[0]);
+   venue=vens[Math.floor(rnd()*vens.length)];
+   dist=dists[Math.floor(rnd()*dists.length)];
+   const ageLbl=ageAt<=2?'2歳':ageAt==3?'3歳':'4歳以上';
+   name=venue+' '+ageLbl+(h.sex=='牝'&&rnd()<0.15?'牝馬':'')+kindLbl+' '+(local?'ダ':surf)+dist+'m';
+   let baseP=kindLbl=='新馬'||kindLbl=='未勝利'?550:kindLbl=='1勝クラス'?750:kindLbl=='2勝クラス'?1050:kindLbl=='3勝クラス'?1450:2200;
+   if(isWin&&avg>=78&&winsBefore>=3&&!gradedUsed){
+    try{const pool=(local?LOCAL_STAKES:RACES).filter(r=>r&&(local||r.s==surf));
+     if(pool.length){const gr=pool[Math.floor(rnd()*pool.length)];
+      name=gr.n||name;venue=gr.c||venue;dist=gr.d||dist;grade=local?'重賞':(gr.g||'重賞');baseP=gr.p||4000;gradedUsed=true}}catch(e){}}
+   const factor=rank==1?1:rank==2?0.4:rank==3?0.25:rank==4?0.15:rank==5?0.1:0;
+   const prize=Math.round(baseP*factor);
+   if(isWin)winsBefore++;
+   return[aw,name,venue,local?'ダ':surf,dist,grade,rank,prize,mode,'']});
+  const rawSum=recs.reduce((a,z)=>a+z[7],0);
+  if(resEarn<=0)recs.forEach(z=>z[7]=0);
+  else if(rawSum>0){const sc=resEarn/rawSum;let acc=0;
+   recs.forEach(z=>{z[7]=Math.round(z[7]*sc);acc+=z[7]});
+   const diff=resEarn-acc;
+   if(diff){let bi=0;recs.forEach((z,i)=>{if(z[7]>recs[bi][7])bi=i});recs[bi][7]=Math.max(0,recs[bi][7]+diff)}}
+  else if(recs.length)recs[0][7]=resEarn;
+  return recs;
+ }catch(e){return[]}}
+function histList119(h){
+ const real=(typeof histOf44=='function'?histOf44(h):(h&&h.hist44)||[]).slice();
+ let synth=[];try{synth=synthHist119(h)}catch(e){}
+ if(!synth.length)return real.sort((a,b)=>b[0]-a[0]);
+ return real.concat(synth).sort((a,b)=>b[0]-a[0])}
 function histHtml44(h){
- const list=histOf44(h).slice().sort((a,b)=>b[0]-a[0]);
+ const list=histList119(h);
  if(!list.length){
   return`<small>${(h&&h.run)
    ?`通算${h.run}戦${h.win||0}勝・総賞金${yen(h.earn||0)}。過去のレースごとの記録は残っていません。今後のレースからここに記録されます。`
@@ -23770,7 +23861,7 @@ function histGrade523(x){
  try{name=renameRaceName52(name)}catch(e){}
  return histGradeByName523.get(name)||''}
 function histHtml523(h){
- const list=histOf44(h).slice().sort((a,b)=>b[0]-a[0]);
+ const list=histList119(h);
  if(!list.length){
   return`<small>${(h&&h.run)
    ?`通算${h.run}戦${h.win||0}勝・総賞金${yen(h.earn||0)}。過去のレースごとの記録は残っていません。今後のレースからここに記録されます。`
@@ -33316,7 +33407,7 @@ const histHtmlPrev85=histHtml44;
 histHtml44=function(h){
  const html=histHtmlPrev85.apply(this,arguments);
  try{
-  const list=histOf44(h).slice().sort((a,b)=>b[0]-a[0]);
+  const list=histList119(h);
   if(!list.length)return html;
   const tmp=document.createElement('div');
   tmp.innerHTML=html;
@@ -44103,7 +44194,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.118.0';
+const VERSION_V141='0.119.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -46578,8 +46669,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.118.0';
+const VERSION_V143='0.119.0';
 const CHANGELOG_V143=[
+ {v:'0.119.0',items:['レース間隔を中3週に統一しました。前走から3週あかないと次のレースに出られません（自馬の手動登録・スタッフの自動出走・NPCの出走すべて共通。前走から4週目以降が出走可能）。疲労の数値は変更していません','ライバル牧場に早期引退を入れました。年末の判定で「5歳以上で未勝利」または「6歳以上で1勝以下」の競走馬が引退します。牝馬は繁殖牝馬に空きがあれば繁殖入り、牡馬は売却され、引退した分は若馬の購入で補充されます','ライバルの初期保有馬に、過去のレース結果（戦績の明細）が付くようになりました。出走数・勝利数・総賞金と一致する明細を、馬ごとに決まった内容で表示します（セーブには保存しない表示専用で、ゲーム内で走った記録が上に積み上がります）。集計（リーディング等）には含まれません']},
  {v:'0.118.0',items:['ライバル牧場で各馬の詳細を開いた時に画面が下へ飛ぶ問題を直しました。開いたボタンの位置を固定し、開閉してもその場面でとどまります（馬カード内のタブ切り替えも同様）','ライバル牧場の初期保有馬の賞金を見直しました。0戦の馬に賞金が付いていた不整合を直し、賞金は出走数と勝利数から計算するようにしました（強い馬ほど1勝の単価が高い計算）。既存セーブでも、0戦なのに賞金が残っているライバル馬は自動で賞金0に直ります']},
  {v:'0.117.1',items:['関係ラベルの表記を直しました（因縁の最上位は「永遠の宿敵」）']},
  {v:'0.117.0',items:['馬同士の関係性を整理しました。「仲良し」と「同厩舎の仲間」を「仲良し」に、「因縁」と「同期のライバル」を「因縁」に統合し、「血縁の絆」は兄弟だけに付くようにしました（親子には付きません）','関係の上がり方を全体的に緩やかにしました。併せ調教の仲良しは1回+0.8、対戦の因縁も小さめになり、宿敵までは大きなレースで約9戦、親友までは併せ調教約9回が目安です。初期値も小さめになりました','関係の深さで呼び方が変わるようになりました（因縁→宿敵→永遠の宿敵、仲良し→親友→相棒、憧れ→強い憧れ→心の師匠、苦手→天敵、血縁の絆→固い血縁 など）','既存セーブの関係値は、仲間→仲良し・同期→因縁へ合算して引き継ぎます（上限で丸め）。セーブ形式に変更はありません']},
