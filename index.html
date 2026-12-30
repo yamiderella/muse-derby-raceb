@@ -30609,11 +30609,6 @@ function prizeForRank71(r,rank){
 function ownResBoxHtml71(rows){
  return`<div class="ownRes71">${rows.map(o=>
   `<div class="ownResRow71"><b>${esc(o.name)} ${o.rank}着</b><small>作戦 ${esc(o.tactic||'')}・騎手 ${esc(o.jkName||'')}・タイム ${o.time}・獲得 ${o.total}(出走手当55万円を含む)</small></div>`).join('')}</div>`}
-function resultBoxEl71(){
- const app=$('app');if(!app)return null;
- return[...app.querySelectorAll('.c')]
-  .find(el=>el.innerHTML.includes('（出走手当55万円を含む）'))||null}
- 
 function fixInstantBox71(card,res){
  if(!card||!res||!Array.isArray(res.order))return;
  const r=card.race;if(!r)return;
@@ -33767,7 +33762,7 @@ if(typeof mateCandsForMode64=='function'){
 
 
  
-function postDraw85(){
+function postDraw85stamp(){
  const vt=$('verText');
  if(vt)vt.textContent='v'+VERSION_V85;
  
@@ -33796,7 +33791,7 @@ function postDraw85(){
 const drawPrev85=draw;
 draw=function(){
  const r=drawPrev85.apply(this,arguments);
- try{postDraw85()}catch(e){}
+ try{postDraw85stamp()}catch(e){}
  return r};
 window.__v85={VERSION_V85,CHANGELOG_V85,addHist85,
  yeSortVal85,migrateSyn85,synRefund85};
@@ -44252,7 +44247,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.121.1';
+const VERSION_V141='0.121.2';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -46728,8 +46723,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.121.1';
+const VERSION_V143='0.121.2';
 const CHANGELOG_V143=[
+ {v:'0.121.2',items:['内部処理の同名重複を整理しました。自牧場で結成したシンジゲートの種牡馬の重複を直す移行処理が、処理名の重なりのため動かなくなっていたので、名前を分けて復活させました（通常のセーブでは変化はありません。重複が残っていたセーブでは、種牡馬が1頭に整理され、シンジゲートとの結び付きが正しい種牡馬に直ります）','あわせて、レース結果の表示で使われていなかった古い重複定義（括弧の表記が違うために一度も対象を見つけられなかった側）を削除しました。実際に使われている側の処理はそのままのため、結果画面の表示は従来通りです','ゲーム内容・数値・セーブ形式に変更はありません']},
  {v:'0.121.1',items:['v0.120.0の更新以降、偉業・辞典・馬と牧場の関係図・知名度・特性など一部の機能が表示されなくなっていた問題を修正しました。内部処理の名前が重なったことで、関係するプログラムが読み込まれなくなっていたことが原因です。ゲーム内容・数値・セーブ形式に変更はありません']},
  {v:'0.121.0',items:['ロッジを小規模な宿泊施設に合わせて見直しました。定員は1泊あたりで Lv1＝15人（6室）・Lv5＝35人（14室）、増棟1棟で+5人（+2室）、最大でも60人（24室）です。ゲーム内の宿泊者数は週単位のため、週の上限は定員の4倍（Lv1＝週60人・Lv5＝週140人・最大週240人）で頭打ちになります','宿泊単価は1人1泊（2食付き）として、改築1回あたりの値上げを1,500円から2,000円にしました（Lv1＝9,000円・Lv5＝13,000円・改築3回で最大19,000円）。建設費・維持費・増棟／改築の費用と上限・宿泊率（来場者のLv×4％）は従来通りで、既存セーブのロッジのレベル・増棟・改築はそのまま引き継がれます']},
  {v:'0.120.2',items:['戦績表の騎手欄に数字が表示される問題を修正しました。記録の同じ場所に「手当の金額（数字）」と「騎手名（文字）」の両方が入り得る作りで、数字の方が騎手名として表示されていました。騎手欄は文字の時だけ名前を表示し、数字の時は「—」にします。集計側の計算（手当を差し引いた純賞金の計算）は従来通りで影響ありません']},
