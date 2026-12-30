@@ -44079,7 +44079,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.115.2';
+const VERSION_V141='0.116.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -46551,8 +46551,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.115.2';
+const VERSION_V143='0.116.0';
 const CHANGELOG_V143=[
+ {v:'0.116.0',items:['ライバル欄のレイアウトを変更しました。「ライバル牧場」と「関係図」のタブを画面の一番上に横長で並べ、中央競馬／地方競馬の切り替えは「ライバル牧場」タブの中に置きました（「関係図」タブでは中央／地方の切り替えは出ません）','ライバル牧場の一覧・関係性ボタン・関係図の内容や、ゲーム内容・数値に変更はありません']},
  {v:'0.115.2',items:['サンドボックスモードで新しく始めたときも、自牧場の知名度が0から始まるようにしました（「はじめから」の開始と同じです）。既存セーブの知名度はそのままです','ゲーム内容・数値に変更はありません']},
  {v:'0.115.1',items:['初期選択馬の並べ替えプルダウンの項目順を、牧場タブなど他の画面の並べ替えと同じ並びにそろえました（年齢・能力平均・スピード・スタミナ・瞬発力・勝負根性・パワー・柔軟性・精神力・賢さ・健康・性別の順です）','並べ替えの効き方やゲーム内容・数値に変更はありません']},
  {v:'0.115.0',items:['友好度を小数で計算するようにしました。表示は整数だけです','友好度の上がり下がりの幅を全体的に見直しました。話しかける・プレゼント・雇用中の月々の上昇・騎手やライバル牧場オーナーとの交流が対象で、プレゼントは好きなモノで+2〜+4、嫌いなモノで-2〜-4です','秘書と付き合えるのは友好度70以上、プロポーズは友好度90以上に変更しました。プロポーズ成功率は90で80%、100で100%です']},
@@ -46803,17 +46804,16 @@ function inject143(){
  const board=app.querySelector('#fameBoard142');
  if(board)board.remove();
  const bar=document.createElement('div');
- bar.className='r rivalSub143';
+ bar.className='segTabs114 rivalSub143';
  bar.innerHTML=
   `<button class="${rivalSub143=='farms'?'':'o'}" onclick="setRivalSub143('farms')">ライバル牧場</button>`
   +`<button class="${rivalSub143=='graph'?'':'o'}" onclick="setRivalSub143('graph')">関係図</button>`;
  const mt=app.querySelector('.modeTabs31');
  const nav=app.querySelector('nav');
- if(mt)mt.after(bar);else if(nav)nav.after(bar);else app.prepend(bar);
+ if(mt)mt.before(bar);else if(nav)nav.after(bar);else app.prepend(bar);
  if(rivalSub143=='graph'){
   [...app.children].forEach(el=>{
    if(el.classList.contains('top')||el.tagName=='NAV'
-    ||el.classList.contains('modeTabs31')
     ||el.classList.contains('rivalSub143'))return;
    el.style.display='none'});
   const div=document.createElement('div');
