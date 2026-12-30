@@ -6217,7 +6217,7 @@ window.lodgeExtend111=()=>{
  const cost=lodgeExtCost111(up);
  if(S.money<cost){say('資金が不足しています');save();return draw()}
  S.money-=cost;up.ext=(up.ext||0)+1;
- say(`ロッジを増棟しました(${up.ext}棟目・定員+350人) -${yen(cost)}`);
+ say(`ロッジを増棟しました(${up.ext}棟目・定員+5人) -${yen(cost)}`);
  save();draw()};
 window.lodgeRenovate111=()=>{
  if((S.fac['ロッジ']||0)<1){say('ロッジが未建設です');return draw()}
@@ -6226,17 +6226,18 @@ window.lodgeRenovate111=()=>{
  const cost=lodgeRenCost111(up);
  if(S.money<cost){say('資金が不足しています');save();return draw()}
  S.money-=cost;up.ren=(up.ren||0)+1;
- say(`ロッジを改築しました(改築${up.ren}回目・宿泊単価+1,500円) -${yen(cost)}`);
+ say(`ロッジを改築しました(改築${up.ren}回目・宿泊単価+2,000円) -${yen(cost)}`);
  save();draw()};
 function lodgeUpHtml111(){
  const up=lodgeUp111(),lvv=S.fac['ロッジ']||0;
- const cap=lvv*600+(up.ext||0)*350;
- const price=8000+lvv*1000+(up.ren||0)*1500;
+ const cap=10+lvv*5+(up.ext||0)*5;
+ const rooms=4+lvv*2+(up.ext||0)*2;
+ const price=8000+lvv*1000+(up.ren||0)*2000;
  const extMax=(up.ext||0)>=LODGE_EXT_MAX111,renMax=(up.ren||0)>=LODGE_REN_MAX111;
  const extCost=lodgeExtCost111(up),renCost=lodgeRenCost111(up);
- return`<div style="margin-top:6px"><small>増棟 ${up.ext||0}/${LODGE_EXT_MAX111}棟(定員 ${cap.toLocaleString()}人)・改築 ${up.ren||0}/${LODGE_REN_MAX111}回(宿泊単価 ${yenFull23(price)})。増棟・改築の維持費は週${yen(lodgeMaintUp111(up))}です。</small>
- <div class="r"><button ${extMax||S.money<extCost?'disabled':''} onclick="lodgeExtend111()">${extMax?'増棟は最大':yen(extCost)+'で増棟する(定員+350人)'}</button>
- <button ${renMax||S.money<renCost?'disabled':''} onclick="lodgeRenovate111()">${renMax?'改築は最大':yen(renCost)+'で改築する(単価+1,500円)'}</button></div></div>`}
+ return`<div style="margin-top:6px"><small>増棟 ${up.ext||0}/${LODGE_EXT_MAX111}棟(定員 ${cap.toLocaleString()}人（${rooms}室）・1泊あたり／週上限 ${(cap*4).toLocaleString()}人)・改築 ${up.ren||0}/${LODGE_REN_MAX111}回(宿泊単価 ${yenFull23(price)}・1人1泊（2食付き）)。増棟・改築の維持費は週${yen(lodgeMaintUp111(up))}です。</small>
+ <div class="r"><button ${extMax||S.money<extCost?'disabled':''} onclick="lodgeExtend111()">${extMax?'増棟は最大':yen(extCost)+'で増棟する(定員+5人)'}</button>
+ <button ${renMax||S.money<renCost?'disabled':''} onclick="lodgeRenovate111()">${renMax?'改築は最大':yen(renCost)+'で改築する(単価+2,000円)'}</button></div></div>`}
  
 
 const seedHash110=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
@@ -6292,13 +6293,15 @@ function tourismCalcV12(mode){
 
  const lodgeLv=lvf('ロッジ');
  const lodgeUp=lodgeLv>0?lodgeUp111():{ext:0,ren:0};
- const lodgePrice=lodgeLv>0?8000+lodgeLv*1000+(lodgeUp.ren||0)*1500:0;
- const lodgeCap=lodgeLv>0?lodgeLv*600+(lodgeUp.ext||0)*350:0;
+ const lodgePrice=lodgeLv>0?8000+lodgeLv*1000+(lodgeUp.ren||0)*2000:0;
+ const lodgeCapNight=lodgeLv>0?10+lodgeLv*5+(lodgeUp.ext||0)*5:0;
+ const lodgeRooms=lodgeLv>0?4+lodgeLv*2+(lodgeUp.ext||0)*2:0;
+ const lodgeCap=lodgeCapNight*4;
  const lodgeGuests=lodgeLv>0?
   Math.min(Math.round(visitors*lodgeLv*0.04),lodgeCap):0;
  const lodging=lodgeLv>0?Math.round(lodgeGuests*lodgePrice/10000):0;
  return{mode,visitors,ticket,admission,goods,goodsDetail,
-  lodgeGuests,lodging,lodgePrice,lodgeCap,
+  lodgeGuests,lodging,lodgePrice,lodgeCap,lodgeCapNight,lodgeRooms,
   total:admission+goods+lodging,meritScore:Math.round(meritScore),
   retiredCount:retired.length,
   topRetired:[...retired].sort((a,b)=>ensurePopV12(b)-ensurePopV12(a))
@@ -6341,7 +6344,7 @@ facilityEffect=(k,level)=>{
    'カフェ':`入場単価 +${yenFull23(level*220)}、来場者数の倍率 +${(level*0.08).toFixed(2)}`,
    '記念館':`来場者数の倍率 +${(level*0.28).toFixed(2)}、入場単価 +${yenFull23(level*180)}`,
    'ロッジ':level>0?(()=>{const up=lodgeUp111();
-     return `宿泊単価 ${yenFull23(8000+level*1000+(up.ren||0)*1500)}(1人1泊)、宿泊率 来場者の${level*4}%(Lv×4%)、定員 ${level*600+(up.ext||0)*350}人(増棟${up.ext||0}棟・改築${up.ren||0}回)`})()
+     return `宿泊単価 ${yenFull23(8000+level*1000+(up.ren||0)*2000)}(1人1泊（2食付き）)、宿泊率 来場者の${level*4}%(Lv×4%)、定員 ${10+level*5+(up.ext||0)*5}人（${4+level*2+(up.ext||0)*2}室）・1泊あたり(週上限 ${(10+level*5+(up.ext||0)*5)*4}人、増棟${up.ext||0}棟・改築${up.ren||0}回)`})()
     :'建設すると来場客の一部が宿泊し、宿泊収入が入ります。増棟で定員、改築で単価を上げられます'}[k];
   return base+`。維持費は週${yen(tourMaintV12(k)*level)}(Lv1あたり${yen(tourMaintV12(k))})`}
  return facilityEffectPrevV12(k,level)};
@@ -8907,6 +8910,11 @@ tourismCardHtmlV12=()=>{
   const contrib=tourismContrib15(mode,c.visitors||0);
   const maxContrib=Math.max(1,...contrib.map(x=>x.visitors));
    
+  const lodgeLvF=fac['ロッジ']||0;
+  const lodgeUpF=lodgeLvF>0?lodgeUp111():{ext:0,ren:0};
+  const lodgeNightF=lodgeLvF>0?10+lodgeLvF*5+(lodgeUpF.ext||0)*5:0;
+  const lodgeRoomsF=lodgeLvF>0?4+lodgeLvF*2+(lodgeUpF.ext||0)*2:0;
+  const lodgePriceF=lodgeLvF>0?8000+lodgeLvF*1000+(lodgeUpF.ren||0)*2000:0;
   const goodsGroups=[];const goodsSeen={};
   (c.goodsDetail||[]).forEach(g=>{
    if(!goodsSeen[g.name]){goodsSeen[g.name]={name:g.name,items:[],units:0,income:0};goodsGroups.push(goodsSeen[g.name])}
@@ -8921,7 +8929,7 @@ tourismCardHtmlV12=()=>{
    <tr><td>来場者数</td><td><b>${(c.visitors||0).toLocaleString()}人</b></td></tr>
    <tr><td>入場料収入(単価 ${yenFull23((c.ticket||0))})</td><td>${yen(c.admission||0)}</td></tr>
    <tr><td>グッズ売上</td><td>${yen(c.goods||0)}</td></tr>
-   ${(fac['ロッジ']||0)>0||(c.lodging||0)>0?`<tr><td>宿泊収入(宿泊 ${(c.lodgeGuests||0).toLocaleString()}人・単価 ${yenFull23(c.lodgePrice||(8000+(fac['ロッジ']||0)*1000+(lodgeUp111().ren||0)*1500))}${c.lodgeCap?`・定員 ${c.lodgeCap.toLocaleString()}人`:''})</td><td>${yen(c.lodging||0)}</td></tr>`:''}
+   ${(fac['ロッジ']||0)>0||(c.lodging||0)>0?`<tr><td>宿泊収入(宿泊 ${(c.lodgeGuests||0).toLocaleString()}人・単価 ${yenFull23(c.lodgePrice||lodgePriceF)}${lodgeNightF?`・定員 ${lodgeNightF.toLocaleString()}人（${lodgeRoomsF}室）・1泊あたり（週上限 ${(lodgeNightF*4).toLocaleString()}人）`:''})</td><td>${yen(c.lodging||0)}</td></tr>`:''}
    <tr><td><b>合計</b></td><td><b>${yen(c.total||0)}</b></td></tr>
   </table>
   <div class="tourBar" role="img" aria-label="${label}の観光収入の内訳 入場料${admPct.toFixed(0)}% グッズ${gdsPct.toFixed(0)}% 宿泊${ldgPct.toFixed(0)}%">
@@ -44244,7 +44252,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.120.2';
+const VERSION_V141='0.121.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -46558,7 +46566,8 @@ tourismCalcV12=function(mode){
      units:Math.round((g.units||0)*ratio),
      income:Math.round((g.income||0)*ratio)}))}
    if(c.lodging){
-    const cap=c.lodgeCap||Infinity;
+    const capNew142=lvf('ロッジ')>0?(10+lvf('ロッジ')*5+(lodgeUp111().ext||0)*5)*4:Infinity;
+    const cap=Math.min(c.lodgeCap||Infinity,capNew142);
     const guests=Math.min(Math.round((c.lodgeGuests||0)*ratio),cap);
     const nl=Math.round(guests*(c.lodgePrice||0)/10000);
     c.total=(c.total||0)+(nl-c.lodging);
@@ -46719,8 +46728,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.120.2';
+const VERSION_V143='0.121.0';
 const CHANGELOG_V143=[
+ {v:'0.121.0',items:['ロッジを小規模な宿泊施設に合わせて見直しました。定員は1泊あたりで Lv1＝15人（6室）・Lv5＝35人（14室）、増棟1棟で+5人（+2室）、最大でも60人（24室）です。ゲーム内の宿泊者数は週単位のため、週の上限は定員の4倍（Lv1＝週60人・Lv5＝週140人・最大週240人）で頭打ちになります','宿泊単価は1人1泊（2食付き）として、改築1回あたりの値上げを1,500円から2,000円にしました（Lv1＝9,000円・Lv5＝13,000円・改築3回で最大19,000円）。建設費・維持費・増棟／改築の費用と上限・宿泊率（来場者のLv×4％）は従来通りで、既存セーブのロッジのレベル・増棟・改築はそのまま引き継がれます']},
  {v:'0.120.2',items:['戦績表の騎手欄に数字が表示される問題を修正しました。記録の同じ場所に「手当の金額（数字）」と「騎手名（文字）」の両方が入り得る作りで、数字の方が騎手名として表示されていました。騎手欄は文字の時だけ名前を表示し、数字の時は「—」にします。集計側の計算（手当を差し引いた純賞金の計算）は従来通りで影響ありません']},
  {v:'0.120.1',items:['オプション画面の「セーブ状況」ボックスが表示されなくなっていた問題を修正しました。表示の仕組み自体は残っていたため、描画の最後に必ずボックスを確認して、無ければ「最初からやり直す」の上に作り直す保証処理を追加しました。表示内容（現在のデータ・手動セーブ・自動セーブ履歴・合計・上限の目安と使用率）は従来通りです']},
  {v:'0.120.0',items:['ライバルの初期馬の戦績明細を、表示のたびに作る方式から「保存方式」に切り替えました。明細は馬が作られた時（今のセーブでは初回表示時）に1回だけ生成してセーブに保存され、金額はゲーム内の賞金表と出走手当・着順奨励・内国産奨励の実ルールで計算します。総賞金は明細の合計に合わせ直されるため、旧セーブのライバル馬の総賞金は現実的な額に下がります。5着以内の記録は1件ずつ残し、着外はクラス別の回数だけを持って手当・奨励をまとめて計算します（牝馬は牝馬限定の内訳つき）','「はじめから」の設定に「世界の始まり方」を追加しました。「2歳スタート」を選ぶと、ライバルの競走馬は全頭2歳・実績なしで始まり、各牧場に繁殖牝馬と種牡馬が1頭ずついます（主人公と同じ立ち上がり方）。通常スタートは今まで通りです']},
@@ -46774,7 +46784,8 @@ tourismCalcV12=function(mode){
       units:Math.round((g.units||0)*ratio),
       income:Math.round((g.income||0)*ratio)}))}
     if(c.lodging){
-     const capL=c.lodgeCap||Infinity;
+     const capNew143=lvf('ロッジ')>0?(10+lvf('ロッジ')*5+(lodgeUp111().ext||0)*5)*4:Infinity;
+     const capL=Math.min(c.lodgeCap||Infinity,capNew143);
      const guests=Math.min(Math.round((c.lodgeGuests||0)*ratio),capL);
      const nl=Math.round(guests*(c.lodgePrice||0)/10000);
      c.total=(c.total||0)+(nl-c.lodging);
