@@ -44634,8 +44634,9 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.128.2';
+const VERSION_V141='0.128.3';
 const CHANGELOG_V141=[
+{v:'0.128.3',items:['レース画面（観戦中）とレース結果画面のレース名の横に、そのレースの曜日（平日／土曜／日曜）を大きめの文字で表示するようにしました','出走前確認画面の競馬場情報の下にある週表記にも、曜日を追加しました','レース画面の順位速報の行が、順位の入れ替わりに合わせて滑らかに入れ替わるアニメーションになりました（コース画面左下の順位ボックスと同じ動きです）。ゲーム内容・数値・セーブ形式は変わりません']},
 {v:'0.128.2',items:['各週表記の横に曜日（平日／土曜／日曜）を表示するようにしました。画面上部の日付、直近のレース結果、各馬の戦績の日付に付きます','フェーズを進めるボタンの表記を、実際に進む先に合わせました。結果画面などで「翌週へ」「次の週へ」と出ていたボタンが、平日なら「土曜のレースへ」、土曜なら「日曜のレースへ」になります（ボタンの動作は変わりません）']},
 {v:'0.128.1',items:['フェーズ制（v0.128.0）の事後点検を行いました。観客数・馬券プールの日別倍率の計算を1か所にまとめ、セーブの読み書き・年末処理・抽選レースの自動消化などを全て確認しました。ゲーム内容・数値・セーブ形式に変更はありません']},
 {v:'0.128.0',items:['1週の中に平日・土曜・日曜のフェーズを追加しました。ボタンでフェーズを進め、残っている出走予定は自動で結果まで進みます。中央のレースは土曜と日曜に分かれ（G1は日曜）、地方は競馬場ごとに開催パターンが違います。天気・馬場は競馬場と日ごとに決まるようになり、観客数と馬券売上に日の倍率（日曜1.15／土曜1.0／地方の平日0.8／ナイター0.9）が付きました。調教は今まで通り週1回です']},
@@ -44874,9 +44875,10 @@ function raceScreenHtml142(card,replay){
 var r=card.race,info=courseInfo(r),left=!!info.left;
 var ownE=card.field.find(function(e){return e.own});
 var ownEntries142=card.field.filter(function(e){return e.own});
+var dayTag142='';try{dayTag142=' <span class="dayBig1283">（'+dayLabel150(r)+'）</span>'}catch(e){}
 var head=replay
-?'<h2>'+esc(r.n)+' リプレイ</h2><small>結果は確定済みです。もう一度見ても着順・タイム・賞金・馬券の精算は変わりません。</small>'
-:'<b>'+esc(r.n)+'</b> '+r.s+r.d+'m・'+(left?'左':'右')+'回り';
+?'<h2>'+esc(r.n)+dayTag142+' リプレイ</h2><small>結果は確定済みです。もう一度見ても着順・タイム・賞金・馬券の精算は変わりません。</small>'
+:'<b>'+esc(r.n)+'</b>'+dayTag142+' '+r.s+r.d+'m・'+(left?'左':'右')+'回り';
 return head
 +'<div class="racebar142" style="margin-top:6px">'
 +'<span class="chip142">'+esc(info.label)+'</span>'
@@ -44946,15 +44948,68 @@ if(o.e.pop)return o.e.pop;
 var s=[...B.runners].sort(function(a,b){
 return (a.e.oddsWin||999)-(b.e.oddsWin||999)});
 var i=s.indexOf(o);return i>=0?i+1:0}
+function startStandAnim142(){
+if(!B||B.standAnimOn142)return;
+B.standAnimOn142=1;B.standAnimLast142=0;
+var step=function(ts){
+if(!B||!B.standOff142){return}
+var el2=$('stand142');
+if(!el2){B.standAnimOn142=0;return}
+var dt=B.standAnimLast142?Math.min(.05,(ts-B.standAnimLast142)/1000):.016;
+B.standAnimLast142=ts;
+var f=1-Math.exp(-dt*9),alive=false;
+var rows2=B.standRows142||{},offs2=B.standOff142;
+for(var k in offs2){
+var off=offs2[k];
+if(!off)continue;
+off+=(0-off)*f;
+if(Math.abs(off)<.5)off=0;else alive=true;
+offs2[k]=off;
+var row=rows2[k];
+if(row)row.style.transform=off?('translateY('+off+'px)'):'';
+}
+if(alive)requestAnimationFrame(step);
+else B.standAnimOn142=0};
+requestAnimationFrame(step)}
 function renderStand142(){
 var el=$('stand142');if(!el||!B)return;
 var lead=sortedB();
-el.innerHTML=lead.map(function(o,i){
+/* v0.128.3: 行要素を馬番キーで保持し、左下の順位ボックス
+   (drawOverlay142 の rankX と同じ (1-exp(-dt*9)) の寄せ方) で
+   入れ替わりを滑らかに見せる */
+var rows=B.standRows142;
+if(rows){for(var kk in rows){
+if(rows[kk].parentNode!==el){rows=null;break}}}
+if(!rows){rows={};B.standRows142=rows;el.innerHTML=''}
+if(!B.standOff142)B.standOff142={};
+var offs=B.standOff142,oldTops={};
+for(var k2 in rows)oldTops[k2]=rows[k2].getBoundingClientRect().top;
+var seen={};
+lead.forEach(function(o,i){
+seen[o.no]=1;
+var row=rows[o.no];
+if(!row){row=document.createElement('div');row.className='srow142';rows[o.no]=row}
 var p=popOf142(o);
-return '<div class="srow142"><span>'+(o.dnf?'競走中止':(i+1)+'位')+'</span>'+gate(o)
+row.innerHTML='<span>'+(o.dnf?'競走中止':(i+1)+'位')+'</span>'+gate(o)
 +' <span class="d" style="background:'+o.e.col+'"></span>'
 +(o.e.own?'<span class="own">★'+esc(o.e.name)+'</span>':esc(o.e.name))
-+' <small>'+esc(o.e.tactic)+(p?'・'+p+'番人気':'')+'</small></div>'}).join('');
++' <small>'+esc(o.e.tactic)+(p?'・'+p+'番人気':'')+'</small>';
+el.appendChild(row)});
+for(var k3 in rows){
+if(!seen[k3]){
+if(rows[k3].parentNode===el)el.removeChild(rows[k3]);
+delete rows[k3];delete offs[k3]}}
+var moved=false;
+lead.forEach(function(o){
+var row=rows[o.no];if(!row)return;
+if(oldTops[o.no]==null){offs[o.no]=0;row.style.transform='';return}
+row.style.transform='';
+var dy=oldTops[o.no]-row.getBoundingClientRect().top;
+if(Math.abs(dy)>.5){offs[o.no]=dy;moved=true}
+else offs[o.no]=0;
+row.style.transform=offs[o.no]?('translateY('+offs[o.no]+'px)'):'';
+});
+if(moved)startStandAnim142();
 var t=$('sideT142');
 if(t)t.textContent=B.state=='done'?'着順':'順位速報'}
 function renderEntries142(){
@@ -47194,8 +47249,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.128.2';
+const VERSION_V143='0.128.3';
 const CHANGELOG_V143=[
+ ['0.128.3','表示・演出の修正です。①レース画面（観戦中）とレース結果画面のレース名の横に、そのレースの曜日（平日／土曜／日曜）を大きめの文字で表示するようにしました。②出走前確認画面の競馬場情報の下にある週表記にも曜日を追加しました。③レース画面の順位速報の行が、順位の入れ替わりに合わせて滑らかに入れ替わるアニメーションになりました（コース画面左下の順位ボックスと同じ、位置を少しずつ目標へ近づける動きです）。ゲーム内容・数値・セーブ形式は変わりません'],
  ['0.128.2','表示の修正です。①各週表記の横に曜日（平日／土曜／日曜）を表示するようにしました。画面上部の日付、直近のレース結果、各馬の戦績の日付が対象です。②フェーズを進めるボタンの表記を実際の進み先に合わせました。結果画面の「翌週へ」と抽選結果画面の「次の週へ」は、平日フェーズでは「土曜のレースへ」、土曜フェーズでは「日曜のレースへ」になります。ボタンの動作・ゲーム内容・数値・セーブ形式は変わりません'],
  ['0.128.1','点検と内部整理です。フェーズ制（v0.128.0）の導入後に、観客数・馬券プールの日別倍率の計算を1か所へまとめ、全タブの表示・セーブの読み書き（フェーズ項目の無い旧セーブを含む）・年末処理・抽選レースの自動消化・条件を満たさなくなった登録の自動取消との噛み合いを実駆動で確認しました。ゲーム内容・数値・セーブ形式に変更はありません'],
  ['0.128.0','1週の中に平日・土曜・日曜のフェーズを追加しました。右上のボタンでフェーズを進め、そのフェーズに残っている出走予定は自動で計算して結果に反映します（出走忘れは起きません）。中央のレースは土曜と日曜に分かれ、G1とファン投票グランプリは日曜です。地方は競馬場ごとに開催パターン（平日型／週末型／両方型）が違い、ナイター場もあります。天気・馬場は「競馬場×日」単位で決まるようになり、観客数と馬券売上に日の倍率（日曜1.15／土曜1.0／地方の平日0.8／ナイター0.9）が付きました。調教は今まで通り週1回判定で、週番号の計算やセーブ構造は変えていません'],
@@ -48444,6 +48500,73 @@ drawRaceCardV11=function(){
  return r};
 window.__v150={phase150,raceDay150,dayLabel150,dayFactor150,
  resolvePhaseRaces150,advancePhase150};
+</script>
+<script>
+/* ===== v0.128.3 レース名の横の大きな曜日表記＋出走前確認の週表記 =====
+   表示のみの変更。ゲーム内容・数値・セーブ形式は変えない。
+   - レース結果画面のレース名の横に大きめの曜日タグ (.dayBig1283)
+     ※レース本編画面側は raceScreenHtml142 の見出しに直接入れた
+   - 出走前確認画面で競馬場情報 (venueBox142) の下に出る
+     週表記 (raceMeta532) の週の直後にも曜日を足す */
+if(!document.getElementById('style1283')){
+ const st1283=document.createElement('style');
+ st1283.id='style1283';
+ st1283.textContent='.dayBig1283{font-size:1.08em;font-weight:900;white-space:nowrap}';
+ document.head.appendChild(st1283)}
+function lastCard1283(){
+ try{if(typeof lastRaceCard532!=='undefined'&&lastRaceCard532)
+  return lastRaceCard532}catch(e){}
+ try{if(typeof currentCardV11=='function')
+  return currentCardV11()}catch(e){}
+ return null}
+function resultDayTag1283(card){
+ try{
+  if(!card||!card.race)return;
+  const app=$('app');if(!app)return;
+  const h2=app.querySelector('h2');
+  if(!h2||!h2.textContent.startsWith('確定'))return;
+  if(h2.querySelector('.dayBig1283'))return;
+  if(h2.textContent.indexOf(card.race.n)<0)return;
+  const s=document.createElement('span');
+  s.className='dayBig1283';
+  s.textContent='（'+dayLabel150(card.race)+'）';
+  h2.appendChild(s);
+ }catch(e){}}
+const sirPrev1283=showInstantResult14;
+showInstantResult14=function(card,res){
+ const r=sirPrev1283.apply(this,arguments);
+ resultDayTag1283(card);
+ return r};
+if(typeof window.showResultScreen32=='function'){
+ const srsPrev1283=window.showResultScreen32;
+ window.showResultScreen32=function(){
+  const r=srsPrev1283.apply(this,arguments);
+  resultDayTag1283(lastCard1283());
+  return r}}
+if(typeof window.backToResult29=='function'){
+ const btrPrev1283=window.backToResult29;
+ window.backToResult29=function(){
+  const r=btrPrev1283.apply(this,arguments);
+  resultDayTag1283(lastCard1283());
+  return r}}
+const drawCardPrev1283=drawRaceCardV11;
+drawRaceCardV11=function(card,warning){
+ const r=drawCardPrev1283.apply(this,arguments);
+ try{
+  const c=card||lastCard1283();
+  if(c&&c.race){
+   const app=$('app');
+   const meta=app&&app.querySelector('.raceMeta532');
+   if(meta&&app.querySelector('.venueBox142')){
+    const t=meta.textContent;
+    if(!/（(平日|土曜|日曜)/.test(t)){
+     const m=t.match(/\d+月\d+週/);
+     if(m){
+      const i=t.indexOf(m[0])+m[0].length;
+      meta.textContent=t.slice(0,i)
+       +'（'+dayLabel150(c.race)+'）'+t.slice(i)}}}}
+ }catch(e){}
+ return r};
 </script>
 
 </body></html>
