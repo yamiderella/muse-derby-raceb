@@ -15766,14 +15766,16 @@ scheduledHtml23=()=>{
     &&typeof eligReason1273=='function'){
     const spec=eligReason1273(horse,r,mode);
     if(spec)hardReason=spec.clause}}catch(e){}
-   rows.push({mode,g,horse,r,done,blocked,status,src,hardReason})})});
+   let dayLbl1284='';
+   try{if(r&&typeof dayLabel150=='function')dayLbl1284=dayLabel150(r)}catch(e){}
+   rows.push({mode,g,horse,r,done,blocked,status,src,hardReason,dayLbl1284})})});
  ensureMode31(activeMode);
  if(!rows.length)
   h+='<div class="c"><small>今週出走予定の馬はいません。日程タブの出走登録から、来週以降のレースへ事前に登録してください。自動出走がONなら、スタッフが来週分の登録を自動で行います。</small></div>';
  else h+='<div class="schedScroll23">'
   +rows.sort((a,b)=>(a.g.raceName||'').localeCompare(b.g.raceName||'','ja'))
-   .map(({mode,g,r,done,blocked,status,src,hardReason})=>`<div class="c"><b>${esc(g.horseName)}</b>
-    <small><span class="modeTag31">${mode=='local'?'地方':'中央'}</span> ${esc(g.raceName)}${r?`(${esc(r.c)} ${r.s}${r.d}m)`:''}<br>
+   .map(({mode,g,r,done,blocked,status,src,hardReason,dayLbl1284})=>`<div class="c"><b>${esc(g.horseName)}</b>
+    <small><span class="modeTag31">${mode=='local'?'地方':'中央'}</span> ${esc(g.raceName)}${dayLbl1284?` <span class="dayTag1284">（${esc(dayLbl1284)}）</span>`:''}${r?`(${esc(r.c)} ${r.s}${r.d}m)`:''}<br>
     騎手: ${esc(g.jkName||'自動')}・${src}・${status}</small>
     ${hardReason?`<small class="entryAlertLine1273">${esc(g.horseName)}は${esc(g.raceName)}に出走できません（${esc(hardReason)}）</small>`:''}
     <div class="r">${done
@@ -44634,8 +44636,9 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.128.3';
+const VERSION_V141='0.128.4';
 const CHANGELOG_V141=[
+{v:'0.128.4',items:['概要タブの「今週出走予定の馬」の一覧で、各レース名の横にそのレースの曜日（平日／土曜／日曜、ナイターは「平日・夜間」など）を表示するようにしました。ゲーム内容・数値・セーブ形式は変わりません']},
 {v:'0.128.3',items:['レース画面（観戦中）とレース結果画面のレース名の横に、そのレースの曜日（平日／土曜／日曜）を大きめの文字で表示するようにしました','出走前確認画面の競馬場情報の下にある週表記にも、曜日を追加しました','レース画面の順位速報の行が、順位の入れ替わりに合わせて滑らかに入れ替わるアニメーションになりました（コース画面左下の順位ボックスと同じ動きです）。ゲーム内容・数値・セーブ形式は変わりません']},
 {v:'0.128.2',items:['各週表記の横に曜日（平日／土曜／日曜）を表示するようにしました。画面上部の日付、直近のレース結果、各馬の戦績の日付に付きます','フェーズを進めるボタンの表記を、実際に進む先に合わせました。結果画面などで「翌週へ」「次の週へ」と出ていたボタンが、平日なら「土曜のレースへ」、土曜なら「日曜のレースへ」になります（ボタンの動作は変わりません）']},
 {v:'0.128.1',items:['フェーズ制（v0.128.0）の事後点検を行いました。観客数・馬券プールの日別倍率の計算を1か所にまとめ、セーブの読み書き・年末処理・抽選レースの自動消化などを全て確認しました。ゲーム内容・数値・セーブ形式に変更はありません']},
@@ -47249,8 +47252,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.128.3';
+const VERSION_V143='0.128.4';
 const CHANGELOG_V143=[
+ ['0.128.4','表示の修正です。概要タブの「今週出走予定の馬」の一覧で、各レース名の横にそのレースの曜日（平日／土曜／日曜、ナイターは「平日・夜間」など）を表示するようにしました。ゲーム内容・数値・セーブ形式は変わりません'],
  ['0.128.3','表示・演出の修正です。①レース画面（観戦中）とレース結果画面のレース名の横に、そのレースの曜日（平日／土曜／日曜）を大きめの文字で表示するようにしました。②出走前確認画面の競馬場情報の下にある週表記にも曜日を追加しました。③レース画面の順位速報の行が、順位の入れ替わりに合わせて滑らかに入れ替わるアニメーションになりました（コース画面左下の順位ボックスと同じ、位置を少しずつ目標へ近づける動きです）。ゲーム内容・数値・セーブ形式は変わりません'],
  ['0.128.2','表示の修正です。①各週表記の横に曜日（平日／土曜／日曜）を表示するようにしました。画面上部の日付、直近のレース結果、各馬の戦績の日付が対象です。②フェーズを進めるボタンの表記を実際の進み先に合わせました。結果画面の「翌週へ」と抽選結果画面の「次の週へ」は、平日フェーズでは「土曜のレースへ」、土曜フェーズでは「日曜のレースへ」になります。ボタンの動作・ゲーム内容・数値・セーブ形式は変わりません'],
  ['0.128.1','点検と内部整理です。フェーズ制（v0.128.0）の導入後に、観客数・馬券プールの日別倍率の計算を1か所へまとめ、全タブの表示・セーブの読み書き（フェーズ項目の無い旧セーブを含む）・年末処理・抽選レースの自動消化・条件を満たさなくなった登録の自動取消との噛み合いを実駆動で確認しました。ゲーム内容・数値・セーブ形式に変更はありません'],
@@ -48398,7 +48402,7 @@ scheduledHtml23=function(){
      const d=r?raceDay150(r):ph;
      if(d!=ph)continue;
      let c2=chunk;
-     if(r&&c2.indexOf('dayTag150')<0)
+     if(r&&c2.indexOf('dayTag150')<0&&c2.indexOf('dayTag1284')<0)
       c2=c2.replace('</span> ',`</span><span class="dayTag150">（${dayLabel150(r)}）</span> `);
      kept.push(c2)}
     let newInner;
@@ -48567,6 +48571,20 @@ drawRaceCardV11=function(card,warning){
        +'（'+dayLabel150(c.race)+'）'+t.slice(i)}}}}
  }catch(e){}
  return r};
+</script>
+<script>
+/* ===== v0.128.4 今週出走予定の馬のレース名の横に曜日 =====
+   表示のみの変更。ゲーム内容・数値・セーブ形式は変えない。
+   - scheduledHtml23 の各行で、レース名の直後にそのレースの
+     日区分タグ (.dayTag1284) を出す（算出は raceDay150／
+     dayLabel150 を使用。行への埋め込みは scheduledHtml23 本体側）
+   - フェーズ絞り込みラッパー (v0.128.0) 側の小さな dayTag150 は、
+     dayTag1284 がある行には付けない（二重表示防止） */
+if(!document.getElementById('style1284')){
+ const st1284=document.createElement('style');
+ st1284.id='style1284';
+ st1284.textContent='.dayTag1284{font-weight:700;white-space:nowrap}';
+ document.head.appendChild(st1284)}
 </script>
 
 </body></html>
