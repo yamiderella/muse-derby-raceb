@@ -26026,7 +26026,7 @@ const CHANGELOG_V55=[
 try{
  const cat=GLOSSARY46.find(([c])=>c=='経営・取引');
  if(cat&&!cat[1].some(([t])=>t=='おすすめ評価'))
-  cat[1].push(['おすすめ評価','セリタブの各馬カードで、血統タブの横の「評価」タブを開くと見られる、雇用中のスタッフによる購入のおすすめ度です。◎(特におすすめ)・○(おすすめ)・△(普通)・×(おすすめしない)の4段階で、◎の中でも特に優れた馬には⭐︎マークが付きます。競走馬は調教師、幼駒・繁殖牝馬・種牡馬は牧場長が、能力・成長の伸びしろ・因子や特性・年齢・戦績や産駒成績・人気度・価格の割安感から総合的に評価します。担当スタッフの能力が高いほど評価は正確になり、能力が低いと過大評価や過小評価をすることがあります。同じ馬・同じスタッフでは評価は変わらず、スタッフが交代すると新しいスタッフの評価になります。並べ替え項目の「おすすめ評価」でも並べ替えられます。']);
+  cat[1].push(['おすすめ評価','セリタブの各馬カードで、血統タブの横の「評価」タブを開くと見られる、雇用中のスタッフによる購入のおすすめ度です。◎(特におすすめ)・○(おすすめ)・△(普通)・×(おすすめしない)の4段階で、◎の中でも特に優れた馬には⭐︎マークが付きます。競走馬は調教師、幼駒・繁殖牝馬・種牡馬は牧場長が評価し、基準は馬の種類ごとに違います。競走馬は即戦力の能力と戦績が中心で、若い馬はピーク時の能力の見込み(成長タイプと伸びしろから計算)も加味します。幼駒は将来性が中心で、ピーク時の能力目安・血統(因子)・特性を重く見ます。繁殖牝馬・種牡馬は産駒成績と血統が中心で、まだ産駒実績がない若い馬は血統面の魅力で評価します。年齢(使える期間の長さ)・人気度・価格の割安感も共通で見ます。担当スタッフの能力が高いほど評価は正確になり、能力が低いと過大評価や過小評価をすることがあります。同じ馬・同じスタッフでは評価は変わらず、スタッフが交代すると新しいスタッフの評価になります。並べ替え項目の「おすすめ評価」でも並べ替えられます。']);
 }catch(e){}
 
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -26076,37 +26076,77 @@ function recTrue55(h,price,mode,extra){
  const parts=[];
  const add=(label,v)=>{parts.push({label,v});return v};
  let score=50;
- let base={race:58,foal:54,mare:66,stud:68}[kind];
- if(kind=='foal')base=46+Math.min(12,ageM(h))*0.7;
- if(kind=='race')base=age<=2?56:60;
- score+=add('ability',(avg-base)
-  *(kind=='mare'||kind=='stud'?1.35:1.25));
- score+=add('cap',(cap-89)*(kind=='race'||kind=='foal'?1.0:0.4));
  let facSum=0,facStrong=0;
  try{ensureFactors19(h);
   Object.values(h.factors19||{}).forEach(v=>{
    facSum+=v;if(v>=2)facStrong++});
  }catch(e){}
- score+=add('factor',(facSum-1.2)*2+facStrong*1.5);
  let traitRank=0;
  try{const t=traitOf19(h);traitRank=t?t.rank||0:0}catch(e){}
- score+=add('trait',traitRank*2.5);
- score+=add('pop',clamp55((pop-20)*0.05,-2,4));
+ const room=Math.max(0,cap-avg);
+ let gt=null,peakMid=5,awakenAge=null,awakened=false;
+ try{gt=ensureGType57(h)}catch(e){}
+ if(gt&&GTYPE57[gt]){
+  if(gt=='覚醒'){awakenAge=h.awakenAge57||5;awakened=!!h.awakened57;
+   peakMid=awakened?age:Math.max(age+0.5,awakenAge)}
+  else peakMid=(GTYPE57[gt].peak[0]+GTYPE57[gt].peak[1])/2}
+ let ageF=age;
+ try{ageF=ageM(h)/12}catch(e){}
+ const yearsToPeak=Math.max(0,peakMid-ageF);
+ let realize;
+ if(gt=='覚醒'&&!awakened)realize=0.9;
+ else if(yearsToPeak<=0)realize=0.12;
+ else realize=Math.min(0.92,0.3+yearsToPeak*0.16);
+ const expGain=room*realize;
+ const expPeak=avg+expGain;
+ const pastPeak=(gt&&gt!='覚醒'&&GTYPE57[gt])
+  ?Math.max(0,ageF-GTYPE57[gt].peak[1]):0;
  const win=h.win||0,cl=h.cl||0,earn=h.earn||0;
- if(kind!='foal')
-  score+=add('record',Math.min(6,
-   win*0.7+cl*1.2+Math.sqrt(Math.max(0,earn))/40));
- if(kind=='mare'||kind=='stud')
-  score+=add('progeny',Math.min(10,
-   (h.progCount||0)*0.3+(h.progWin||0)*0.15
+ const recordRaw=Math.min(6,win*0.7+cl*1.2+Math.sqrt(Math.max(0,earn))/40);
+ const progN=h.progCount||0;
+ if(kind=='race'){
+  const base=age<=2?54:age==3?58:60;
+  score+=add('ability',(avg-base)*1.25);
+  score+=add('potential',clamp55((expPeak-64)*0.55,-10,14)-pastPeak*1.2);
+  score+=add('cap',(cap-89)*0.3);
+  score+=add('factor',(facSum-1.2)*2+facStrong*1.5);
+  score+=add('trait',traitRank*2.5);
+  score+=add('record',recordRaw);
+  score+=add('age',age<=2?3:age==3?1:-2);
+ }else if(kind=='foal'){
+  const base=46+Math.min(12,ageM(h))*0.7;
+  score+=add('ability',(avg-base)*0.55);
+  score+=add('potential',clamp55((expPeak-62)*0.85,-12,20));
+  score+=add('cap',(cap-89)*0.45);
+  score+=add('factor',(facSum-1.2)*3+facStrong*2.2);
+  score+=add('trait',traitRank*3.2);
+  score+=add('age',age<=1?2:0);
+ }else if(kind=='mare'){
+  score+=add('ability',(avg-66)*0.9);
+  score+=add('cap',(cap-89)*0.25);
+  score+=add('progeny',Math.min(10,progN*0.3+(h.progWin||0)*0.15
    +Math.sqrt(Math.max(0,h.progEarn||0))/60));
- let ageV=0;
- if(kind=='race')ageV=age<=2?3:age==3?1:-2;
- else if(kind=='foal')ageV=age<=1?2:0;
- else if(kind=='mare')
-  ageV=age<=7?4:age<=10?1:age<=13?-3:-7;
- else ageV=age<=8?3:age<=12?0:age<=15?-3:-7;
- score+=add('age',ageV);
+  score+=add('record',recordRaw*0.8);
+  score+=add('potential',progN>0
+   ?(facSum-1.2)*1.2+facStrong*1.0
+   :clamp55((facSum-1.2)*2.6+facStrong*2.4,-6,12));
+  score+=add('factor',(facSum-1.2)*1.6+facStrong*1.2);
+  score+=add('trait',traitRank*2.0);
+  score+=add('age',age<=5?5:age<=8?3:age<=11?0:age<=14?-4:-8);
+ }else{
+  score+=add('ability',(avg-68)*1.0);
+  score+=add('cap',(cap-89)*0.25);
+  score+=add('progeny',Math.min(12,progN*0.3+(h.progWin||0)*0.18
+   +Math.sqrt(Math.max(0,h.progEarn||0))/55));
+  score+=add('record',recordRaw*0.7);
+  score+=add('potential',progN>0
+   ?(facSum-1.2)*1.2+facStrong*1.0
+   :clamp55((facSum-1.2)*2.6+facStrong*2.4,-6,12));
+  score+=add('factor',(facSum-1.2)*1.6+facStrong*1.2);
+  score+=add('trait',traitRank*2.0);
+  score+=add('age',age<=6?4:age<=9?2:age<=13?0:age<=16?-4:-8);
+ }
+ score+=add('pop',clamp55((pop-20)*0.05,-2,4));
  if((h.hl||50)<45)score+=add('health',((h.hl||50)-45)*0.15);
  try{if(injured14(h))score+=add('injury',-6)}catch(e){}
  if(extra.fee)
@@ -26117,7 +26157,8 @@ function recTrue55(h,price,mode,extra){
   ratio=price/fair;
   score+=add('price',clamp55(-Math.log2(ratio)*5.5,-8,8))}
  return{score:clamp55(score,0,100),avg,cap,age,pop,
-  facSum,facStrong,traitRank,fair,ratio,parts,kind}}
+  facSum,facStrong,traitRank,fair,ratio,parts,kind,
+  room,gt,expPeak,expGain,pastPeak}}
 function recHash01_55(s){
  return (Math.abs(hashS(String(s)))%10000)/10000}
 function recEval55(h,price,mode,extra){
@@ -26146,10 +26187,22 @@ function recComment55(h,t,grade,star,extra){
  else if(byLabel.ability>=3)good.push('能力は水準以上です');
  else if(byLabel.ability<=-8)bad.push('能力は物足りません');
  else if(byLabel.ability<=-3)bad.push('能力はやや低めです');
- if((kind=='race'||kind=='foal')&&t.cap-t.avg>=18)
-  good.push('成長の伸びしろが大きいです');
- else if((kind=='race'||kind=='foal')&&t.cap-t.avg<8)
+ if((kind=='race'||kind=='foal')&&t.expGain>=16&&t.avg<62)
+  good.push('今はまだ未完成ですが、伸びしろが大きく将来が楽しみです');
+ else if((kind=='race'||kind=='foal')&&t.expGain>=10)
+  good.push('成長の伸びしろが大きく、これからの上積みが見込めます');
+ else if((kind=='race'||kind=='foal')&&t.room<8)
   bad.push('成長の伸びしろはあまり残っていません');
+ if((kind=='race'||kind=='foal')&&t.gt=='覚醒')
+  good.push('覚醒型で、ある日大きく目覚める可能性があります');
+ else if((kind=='race'||kind=='foal')
+  &&(t.gt=='晩成'||t.gt=='超晩成')&&t.expGain>=8)
+  good.push(t.gt+'で、これからが本番です');
+ if(kind=='race'&&t.pastPeak>=2)
+  bad.push('ピークを過ぎていて、今後の大きな上積みは見込みにくいです');
+ if((kind=='mare'||kind=='stud')&&!(h.progCount>0)
+  &&byLabel.potential>=5)
+  good.push('産駒実績はまだありませんが、血統面の魅力があります');
  if(t.facStrong>0)good.push('強い因子を持ち、血統面でも魅力があります');
  else if(t.facSum>=3)good.push('因子がそろっていて配合の幅が広いです');
  else if(t.facSum==0&&(kind=='mare'||kind=='stud'))
@@ -26198,6 +26251,8 @@ function recHtml55(h,price,mode,extra){
   +` <b>${esc(ev.staff.label)} ${esc(ev.staff.name)}のおすすめ評価</b><br>`
   +`${esc(ev.comment)}<br>`
   +`能力平均 ${Math.round(t.avg)}・成長上限の目安 ${Math.round(t.cap)}`
+  +((t.kind=='race'||t.kind=='foal')
+   ?`・ピーク時の能力目安 ${Math.round(t.expPeak)}(${t.gt||'成長タイプ不明'})`:'')
   +`・人気度 ${Math.round(t.pop)}・${priceText}`
   +`</small></div>`}}
 window.recToggle55=function(btn){
@@ -44416,7 +44471,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.123.0';
+const VERSION_V141='0.124.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -46969,8 +47024,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.123.0';
+const VERSION_V143='0.124.0';
 const CHANGELOG_V143=[
+ ['0.124.0','セリのおすすめ評価の基準を馬の種類ごとに分けました。競走馬は即戦力と戦績が中心で、若い馬はピーク時の能力の見込み(成長タイプと伸びしろから計算)も評価に加わります。幼駒は将来性が中心で、ピーク時の能力目安・血統(因子)・特性を重く見ます。繁殖牝馬・種牡馬は産駒成績と血統が中心で、産駒実績がまだない若い馬は血統面の魅力で評価します。評価タブには競走馬・幼駒にピーク時の能力目安と成長タイプが表示されます。今は能力が低くても将来性の高い馬が、きちんと高く評価されるようになりました'],
  ['0.123.0','レース中のアクシデントを追加しました。故障の発生確率・重さの内訳は従来通りですが、中度の故障(手術)以上はレース中に発生するようになり、その馬は減速して競走中止になります(実況と順位欄に表示され、着順は繰り上がります)。予後不良もレース中の発生として表示されます。軽度の故障は従来通り完走後に判明します。また斜行・降着を追加しました: 上位でゴールした馬が僅差の後続馬を妨害したと判定された場合、審議の末にその馬が被害馬の後ろへ降着し、着順・賞金・馬券は降着後の順位で確定します'],
  ['0.122.1','ライバルの競走馬の名前に付いていた年の数字(例: ○○27)をやめました。補充で生まれるライバル競走馬は、重複しない本名が付きます。既存のセーブで既に「○○27」のような名前になっているライバル競走馬も、読み込み時に本名へ付け替えます(幼駒の仮名の仕組みは従来通りです)'],
  ['0.122.0','発走の種類を増やしました。まれに「ゲートで立ち上がり」(大きく出遅れ)、「ゲートで怯えて出遅れ」(精神力が低い馬・ゲート練習が少ない馬に起きやすい)、「掛かり気味の発走」(出は速いが終盤に響き、差し・追込の馬ほど不利)が起きます。あわせてレース実況を細かくし、スタート直後の隊列(ハナに立った馬・2番手・自分の馬の位置)、向正面のペース、中間地点での前後の馬、3コーナー、先頭交代、残り100mまで、最初から最後まで実況が続くようにしました'],
