@@ -8923,7 +8923,7 @@ function raceResultsHtml15(){
  const betCost=list.reduce((a,x)=>a+(x.betCost||0),0);
  const rows=list.map(x=>`<div class="resultRow">
    <div class="resultRank">${x.scratched?'取消':x.rank?x.rank+'着':'—'}</div>
-   <div><b>${esc(x.raceName)}</b> <small>${x.y}年${x.m}月${x.w}週・${x.mode=='local'?'地方':'中央'}・${esc(x.venue)} ${x.surf=='ダ'?'ダート':'芝'}${x.dist}m${x.grade?'・'+esc(x.grade):''}</small>
+   <div><b>${esc(x.raceName)}</b> <small>${x.y}年${x.m}月${x.w}週${(typeof daySuffix150=='function')?daySuffix150(x.mode,x.m,x.w,x.raceName,x.venue):''}・${x.mode=='local'?'地方':'中央'}・${esc(x.venue)} ${x.surf=='ダ'?'ダート':'芝'}${x.dist}m${x.grade?'・'+esc(x.grade):''}</small>
    <small>${x.ownName?`★${esc(x.ownName)}${x.jockey?'・騎手 '+esc(x.jockey):''}${x.tactic?'・作戦 '+esc(x.tactic):''}`:'観戦レース'}${x.winner&&x.rank!=1?'・1着 '+esc(x.winner):''}</small>
    ${x.betCount?`<small>馬券 ${x.betHit}/${x.betCount}点的中・払戻 ${yenFull23(x.betPay)}(購入 ${yenFull23(x.betCost)})</small>`:''}</div>
    <div style="text-align:right"><b>${x.prize?yen(x.prize):''}</b>${x.prize?'<small>賞金+手当</small>':''}</div>
@@ -12822,7 +12822,7 @@ function fixResultButtons23(){
  row.innerHTML=`<button class="resultNav23" onclick="act('tab',0)">概要へ戻る</button>`
   +(pend.length
    ?`<button onclick="goNextRace23()">次のレースへ</button>`
-   :`<button onclick="act('next')">翌週へ</button>`);
+   :`<button class="resultNext23" onclick="act('next')">${(typeof nextPhaseLabel150=='function')?nextPhaseLabel150():'次の週へ'}</button>`);
  formatPayoutText23(app)}
 const showInstantResultPrevV23=showInstantResult14;
 showInstantResult14=(card,res)=>{
@@ -17492,7 +17492,7 @@ function moneyDiffHtml37(){
  if(d===0)return' <span class="moneyDiff37">(前週比 ±0)</span>';
  const col=d>0?'#1a9e4b':'#d33';
  return` <span class="moneyDiff37" style="color:${col};font-weight:700">(前週比 ${d>0?'+':'-'}${yen(Math.abs(d))})</span>`}
-function dateText37(){return S?`${S.y}年${S.m}月${S.w}週`:''}
+function dateText37(){return S?`${S.y}年${S.m}月${S.w}週${(typeof phaseName150=='function')?`（${phaseName150()}）`:''}`:''}
 function basicInfoHtml37(){
  const counts={central:{hs:0,mare:0,stud:0,foal:0,merit:0},
                local:{hs:0,mare:0,stud:0,foal:0,merit:0}};
@@ -19716,7 +19716,7 @@ function histHtml44(h){
  const rows=list.map(x=>{
   let ymw=null;
   try{ymw=ymwOfAbs14(x[0])}catch(e){}
-  const date=ymw?`${ymw.y}年${ymw.m}月${ymw.w}週`:'';
+  const date=ymw?`${ymw.y}年${ymw.m}月${ymw.w}週${(typeof daySuffix150=='function')?daySuffix150(null,ymw.m,ymw.w,x[1],x[2]):''}`:'';
   const surf=x[3]=='ダ'?'ダート':x[3]=='芝'?'芝':(x[3]||'');
   return`<tr><td>${date}</td><td>${esc(x[1])}${x[5]?` <small>${esc(x[5])}</small>`:''}</td>`
    +`<td>${esc(x[2]||'')}</td><td>${surf}${x[4]?x[4]+'m':''}</td>`
@@ -24109,7 +24109,7 @@ function histHtml523(h){
  const rows=list.map(x=>{
   let ymw=null;
   try{ymw=ymwOfAbs14(x[0])}catch(e){}
-  const date=ymw?`${ymw.y}年${ymw.m}月${ymw.w}週`:'';
+  const date=ymw?`${ymw.y}年${ymw.m}月${ymw.w}週${(typeof daySuffix150=='function')?daySuffix150(null,ymw.m,ymw.w,x[1],x[2]):''}`:'';
   const surf=x[3]=='ダ'?'ダート':x[3]=='芝'?'芝':(x[3]||'');
   const grade=(+x[6]==1)?histGrade523(x):'';
   if(grade)hasWin=true;
@@ -29937,8 +29937,8 @@ showLottery54=function(result,r,mode,focusHorse){
   if(!row||row.querySelector('.lotNext661'))return ret;
   const b=document.createElement('button');
   b.className='lotNext661';
-  b.textContent='次の週へ';
-  b.title='次の週へ進みます';
+  b.textContent=(typeof nextPhaseLabel150=='function')?nextPhaseLabel150():'次の週へ';
+  b.title=b.textContent+'進みます';
   b.setAttribute('onclick',"act('next',0,0)");
   row.appendChild(b);
  }catch(e){}
@@ -39669,7 +39669,7 @@ function fixResultNav116(card){
   if(!h2||!h2.textContent.startsWith('確定'))return false;
   let done=false;
   app.querySelectorAll('button').forEach(b=>{
-   if(b.textContent.trim()=='翌週へ'){
+   if(b.classList.contains('resultNext23')||b.textContent.trim()=='翌週へ'){
     b.textContent='年末表彰へ';
     b.setAttribute('onclick','startYearEnd()');
     b.classList.add('awardNav116');
@@ -44634,8 +44634,9 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.128.1';
+const VERSION_V141='0.128.2';
 const CHANGELOG_V141=[
+{v:'0.128.2',items:['各週表記の横に曜日（平日／土曜／日曜）を表示するようにしました。画面上部の日付、直近のレース結果、各馬の戦績の日付に付きます','フェーズを進めるボタンの表記を、実際に進む先に合わせました。結果画面などで「翌週へ」「次の週へ」と出ていたボタンが、平日なら「土曜のレースへ」、土曜なら「日曜のレースへ」になります（ボタンの動作は変わりません）']},
 {v:'0.128.1',items:['フェーズ制（v0.128.0）の事後点検を行いました。観客数・馬券プールの日別倍率の計算を1か所にまとめ、セーブの読み書き・年末処理・抽選レースの自動消化などを全て確認しました。ゲーム内容・数値・セーブ形式に変更はありません']},
 {v:'0.128.0',items:['1週の中に平日・土曜・日曜のフェーズを追加しました。ボタンでフェーズを進め、残っている出走予定は自動で結果まで進みます。中央のレースは土曜と日曜に分かれ（G1は日曜）、地方は競馬場ごとに開催パターンが違います。天気・馬場は競馬場と日ごとに決まるようになり、観客数と馬券売上に日の倍率（日曜1.15／土曜1.0／地方の平日0.8／ナイター0.9）が付きました。調教は今まで通り週1回です']},
 {v:'0.127.3',items:['「対象のレースが見つかりませんでした」と出て出走できない問題を直しました。中央と地方のレースを取り違えないようにし、登録した後に条件を満たさなくなった登録は週の初めに自動で取り消すようにしました。出走できない理由は出来事欄ではなく、概要の基本情報の上にある赤字のボックスに表示します']},
@@ -47193,8 +47194,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.128.1';
+const VERSION_V143='0.128.2';
 const CHANGELOG_V143=[
+ ['0.128.2','表示の修正です。①各週表記の横に曜日（平日／土曜／日曜）を表示するようにしました。画面上部の日付、直近のレース結果、各馬の戦績の日付が対象です。②フェーズを進めるボタンの表記を実際の進み先に合わせました。結果画面の「翌週へ」と抽選結果画面の「次の週へ」は、平日フェーズでは「土曜のレースへ」、土曜フェーズでは「日曜のレースへ」になります。ボタンの動作・ゲーム内容・数値・セーブ形式は変わりません'],
  ['0.128.1','点検と内部整理です。フェーズ制（v0.128.0）の導入後に、観客数・馬券プールの日別倍率の計算を1か所へまとめ、全タブの表示・セーブの読み書き（フェーズ項目の無い旧セーブを含む）・年末処理・抽選レースの自動消化・条件を満たさなくなった登録の自動取消との噛み合いを実駆動で確認しました。ゲーム内容・数値・セーブ形式に変更はありません'],
  ['0.128.0','1週の中に平日・土曜・日曜のフェーズを追加しました。右上のボタンでフェーズを進め、そのフェーズに残っている出走予定は自動で計算して結果に反映します（出走忘れは起きません）。中央のレースは土曜と日曜に分かれ、G1とファン投票グランプリは日曜です。地方は競馬場ごとに開催パターン（平日型／週末型／両方型）が違い、ナイター場もあります。天気・馬場は「競馬場×日」単位で決まるようになり、観客数と馬券売上に日の倍率（日曜1.15／土曜1.0／地方の平日0.8／ナイター0.9）が付きました。調教は今まで通り週1回判定で、週番号の計算やセーブ構造は変えていません'],
  ['0.127.3','不具合修正です。①「対象のレースが見つかりませんでした」と表示されて出走できない問題を直しました。レースを探す処理が表示中のモード（中央／地方）でしか探さなかったため、相手側のレースIDで見つけられなくなっていました。IDの種類で探し先を決めるようにし、出走時は相手側のレースなら自動で切り替えてから進みます。②登録した後に条件を満たさなくなった登録（地方で収得賞金による組分けが上がった等）が残り続け、「出走へ」がその馬で止まる問題を直しました。出走できる次の馬へ進むようにし、概要の出走予定には理由と登録取消ボタンを付け、週の初めには条件を満たさなくなった今週の登録を自動で取り消します。③出走できない理由は出来事欄に出さず、概要の基本情報ボックスの上の専用ボックスに赤字で表示するようにしました'],
@@ -48138,6 +48140,39 @@ function isNight150(r){
   &&NIGHT_VENUES150.indexOf(r.c)>=0}
 function dayLabel150(r){
  return PHASE_NAMES150[raceDay150(r)]+(isNight150(r)?'・夜間':'')}
+function phaseName150(){return PHASE_NAMES150[phase150()]}
+function nextPhaseLabel150(){
+ const ph=phase150();
+ return ph==0?'土曜のレースへ':ph==1?'日曜のレースへ':'次の週へ'}
+const __dayListCache150={};
+function racesOfWeek150(mode,m,w){
+ const key=mode+'|'+m+'|'+w;
+ if(__dayListCache150[key])return __dayListCache150[key];
+ let list=[];
+ try{
+  const active=(typeof S!='undefined'&&S&&S.mode)||'central';
+  const collect=()=>{try{return allRacesForMonth(m).filter(r=>r.w==w)}catch(e){return[]}};
+  if(mode==active)list=collect();
+  else if(typeof ensureMode31=='function'&&ensureMode31(mode)){
+   try{list=collect()}finally{try{ensureMode31(active)}catch(e){}}}
+ }catch(e){}
+ __dayListCache150[key]=list;
+ return list}
+function recordDayName150(mode,m,w,name,venue){
+ try{
+  if(typeof S=='undefined'||!S||!S.me)return '';
+  const modes=mode?[mode]:['central','local'];
+  for(const md of modes){
+   if(typeof modeExists31=='function'&&!modeExists31(md))continue;
+   const list=racesOfWeek150(md,m,w);
+   const r=list.find(r=>r.n==name&&(!venue||r.c==venue))
+    ||list.find(r=>r.n==name);
+   if(r)return PHASE_NAMES150[raceDay150(r)]}
+ }catch(e){}
+ return ''}
+function daySuffix150(mode,m,w,name,venue){
+ const n=recordDayName150(mode,m,w,name,venue);
+ return n?`（${n}）`:''}
 function dayFactor150(card){
  if(!card||!card.race)return 1;
  const d=raceDay150(card.race);
@@ -48221,7 +48256,7 @@ act=function(a,i,j){
   return}
  try{resolvePhaseRaces150(2)}catch(e){}
  const r=actPrev150.apply(this,arguments);
- if(absWeek()!=wkB)S.phase=0;
+ if(absWeek()!=wkB){S.phase=0;try{draw()}catch(e){}}
  return r};
 const goNextPrev150=window.goNextRace23;
 window.goNextRace23=function(){
@@ -48392,10 +48427,10 @@ function postDraw150(){
     b.setAttribute('onclick','advancePhase150()');
     b.title=ph==2?'次の週へ進みます'
      :'フェーズを進めます（残っている出走予定は自動で結果まで進みます）'}});
-  const dateEl=[...top.querySelectorAll('small,span')]
+  const topEl=document.querySelector('.top')||top;
+  const dateEl=[...topEl.querySelectorAll('small,span')]
    .find(el=>/^\d+年\d+月\d+週$/.test(el.textContent.trim()));
-  if(dateEl&&dateEl.textContent.indexOf('・')<0)
-   dateEl.textContent+='・'+PHASE_NAMES150[ph];
+  if(dateEl)dateEl.textContent+='（'+PHASE_NAMES150[ph]+'）';
  }catch(e){}}
 const drawPrev150=draw;
 draw=function(){
