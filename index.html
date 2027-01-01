@@ -13999,25 +13999,37 @@ tacticEffectV11=(e,r,pace)=>{
 function rollGate29(e,r){
  const s=clampStart29(e.start29==null?initialStart29(e):e.start29);
  e.start29=s;
- const pGreat=.04+s*.035;
- const pGood=.18+s*.03;
- const pBad=Math.max(.005,.10-s*.014);
- const pSlow=Math.max(.02,.34-s*.045);
- const x=Math.random();
- let label,delta;
+ const mn=(e.mn==null?50:e.mn);
+ const gs=(e.gateSkill29||0);
  const between=(a,b)=>a+Math.random()*(b-a);
- if(x<pGreat){label='好スタート';delta=between(-.20,-.12)}
- else if(x<pGreat+pGood){label='まずまずのスタート';delta=between(-.10,-.04)}
- else if(x>1-pBad){label='大きく出遅れ';delta=between(.28,.45)}
- else if(x>1-pBad-pSlow){label='出遅れ';delta=between(.10,.22)}
- else{label='普通のスタート';delta=between(-.02,.04)}
- const expected=(3-s)*.023;
+ const pRear=Math.min(.03,Math.max(.002,.006+Math.max(0,2.5-s)*.006+(mn<40?.004:0)));
+ const pSpook=Math.min(.09,Math.max(.004,.015+Math.max(0,3-s)*.018+(mn<45?.02:0)-gs*.004));
+ const pKeen=Math.min(.08,Math.max(.01,.03+(mn<45?.02:0)+(s>=4?.01:0)));
+ const x=Math.random();
+ let label,delta,ev=null,keenT=0;
+ if(x<pRear){label='ゲートで立ち上がり';delta=between(.50,.80);ev='rear'}
+ else if(x<pRear+pSpook){label='ゲートで怯えて出遅れ';delta=between(.30,.50);ev='spook'}
+ else if(x<pRear+pSpook+pKeen){label='掛かり気味の発走';delta=between(-.30,-.22);ev='keen';
+  keenT=({'大逃げ':.06,'逃げ':.10,'先行':.16,'自在':.26,'差し':.40,'追込':.48}[e.tactic]||.26)}
+ else{
+  const pGreat=.04+s*.035;
+  const pGood=.18+s*.03;
+  const pBad=Math.max(.005,.10-s*.014);
+  const pSlow=Math.max(.02,.34-s*.045);
+  const y=Math.random();
+  if(y<pGreat){label='好スタート';delta=between(-.20,-.12)}
+  else if(y<pGreat+pGood){label='まずまずのスタート';delta=between(-.10,-.04)}
+  else if(y>1-pBad){label='大きく出遅れ';delta=between(.28,.45)}
+  else if(y>1-pBad-pSlow){label='出遅れ';delta=between(.10,.22)}
+  else{label='普通のスタート';delta=between(-.02,.04)}}
+ const expected=(3-s)*.023+pRear*.65+pSpook*.40-pKeen*.26;
  const centered=delta-expected;
  const bt=((r.d||1600)*.0625-6)*(r.s=='ダ'?1.04:1);
  e.gateLabel29=label;
+ e.gateEvent29=ev;
  e.gateDelta29=Math.round(delta*100)/100;
- e.gateT29=centered*200/Math.max(30,bt);
- e.gateAmp29=-delta*.035;
+ e.gateT29=centered*200/Math.max(30,bt)+keenT;
+ e.gateAmp29=(ev=='keen')?.05:-delta*.035;
  return e}
 function ensureCardGate29(card){
  if(!card||!Array.isArray(card.field))return card;
@@ -14027,12 +14039,12 @@ function ensureCardGate29(card){
   if(e.own){
    const own=ownHorseOfCardV11(card);
    if(own)h=own}
-  if(h){ensureStart29(h);e.start29=h.start29}
+  if(h){ensureStart29(h);e.start29=h.start29;if(h.gateSkill!=null)e.gateSkill29=h.gateSkill}
   else if(e.start29==null)e.start29=initialStart29(e);
   e.start29=clampStart29(e.start29);
   if(e.gateLabel29==null){
    if(card.doneRace){
-    e.gateLabel29='普通のスタート';e.gateDelta29=0;
+    e.gateLabel29='普通のスタート';e.gateEvent29=null;e.gateDelta29=0;
     e.gateT29=0;e.gateAmp29=0}
    else rollGate29(e,card.race)}});
  return card}
@@ -20524,7 +20536,7 @@ const GLOSSARY46=[
   ['ローテーション','クラシック路線・マイル路線など、年間の目標レースをまとめて登録できる仕組みです。選ぶと組み込まれるレースが事前に表示されます。']]],
  ['馬の能力・状態',[
   ['9能力','スピード・スタミナ・瞬発力・勝負根性・パワー・柔軟性・精神力・賢さ・健康の9つ。調教・レース・放牧帰りなどの出来事で少しずつ伸び、馬ごとの素質(成長上限)があります。能力バー中央の縦線が50の目印です。'],
-  ['スタート','ゲートの出の良さ(0〜6)。高いほど好スタートを切りやすく、出遅れにくくなります。ゲート練習などの調教やレース経験で少しずつ上がります。'],
+  ['スタート','ゲートの出の良さ(0〜6)。高いほど好スタートを切りやすく、出遅れにくくなります。ゲート練習などの調教やレース経験で少しずつ上がります。発走ではまれに、ゲートで立ち上がる(大きく出遅れ)、ゲートを怯えて出遅れる、掛かり気味に飛び出す(出は速いが終盤に響き、差し・追込の馬ほど不利)といったことも起きます。精神力が低い馬やスタートが低い馬に起きやすく、ゲート練習を積むと怯えは減ります。'],
   ['疲労度','0〜100。レースや調教でたまり、休養や放牧で回復します。50を超えるとレースで力を発揮しにくくなります。'],
   ['やる気','0〜100。勝利や好走、調教、放牧、関係性などで上がり、不振や故障で下がります。高いほど能力を発揮しやすくなります。'],
   ['人気度','0〜100。重賞勝利やメディア露出、ファン投票などで上がります。高い馬は馬券で買われやすくオッズが下がり、引退後は功労馬として観光客を集めます。上がるほど伸びにくくなります。'],
@@ -44295,7 +44307,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.121.7';
+const VERSION_V141='0.122.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -45708,11 +45720,42 @@ if(u<1)m=Math.max(0,u+(o.amp+o.k*Math.sin(Math.PI*u))*Math.sin(Math.PI*u));
 else m=1+.06*(1-Math.exp(-(t-o.finishAt)/(B.dur*.16)));
 return m*r.d}
 function fireEv142(){
-var r=B.race,lead=sortedB()[0],own=ownRunnerB();
+var r=B.race,ord=sortedB(),lead=ord[0],own=ownRunnerB();
 var remain=r.d-lead.pos;
-var rankOwn=own?sortedB().indexOf(own)+1:0;
+var rankOwn=own?ord.indexOf(own)+1:0;
 var ev=B.ev;
 var cross=function(key,cond){if(cond&&!ev[key]){ev[key]=1;return true}return false};
+if(cross('settle',lead.pos>=r.d*.08)){
+var s2=ord[1];
+addCom142(lead.e.name+'がハナに立ちました。'
++(s2?'2番手は'+s2.e.name+'。':'')
++(own?'★'+own.e.name+'は'+rankOwn+'番手につけました。':''));
+ev._leadNo=lead.no;ev._ownRank0=rankOwn}
+if(ev._leadNo!=null&&lead.no!==ev._leadNo&&remain<=r.d*.62&&remain>600
+&&(ev._leadChgN||0)<3){
+ev._leadChgN=(ev._leadChgN||0)+1;
+addCom142('先頭が'+lead.e.name+'に替わりました！');
+ev._leadNo=lead.no}
+if(cross('q1',remain<=r.d*.75)){
+var pace=B.card&&B.card.pace?B.card.pace.label:'';
+addCom142('向正面。先頭は'+lead.e.name+'。'
++(pace?'ペースは'+pace+'。':'')
++(own?'★'+own.e.name+'は'+rankOwn+'番手。':''))}
+if(cross('half',remain<=r.d*.5&&r.d>1400)){
+var ai=own?ord.indexOf(own):-1;
+var ahead=ai>0?ord[ai-1]:null,behind=(ai>=0&&ai<ord.length-1)?ord[ai+1]:null;
+addCom142('残り'+Math.round(remain)+'m、中間を過ぎました。先頭は'+lead.e.name+'。'
++(own?'★'+own.e.name+'は'+rankOwn+'番手'
++(ahead?'、前は'+ahead.e.name:'')
++(behind?'、後ろに'+behind.e.name:'')+'。':''));
+if(own&&ev._ownRank0){
+if(rankOwn<=ev._ownRank0-3&&cross('ownUp',true))
+addCom142('★'+own.e.name+'、上がってきました！ 現在'+rankOwn+'番手。');
+if(rankOwn>=ev._ownRank0+3&&cross('ownDown',true))
+addCom142('★'+own.e.name+'、後方に下がってしまいました。現在'+rankOwn+'番手。')}}
+if(cross('m800',remain<=800&&r.d>1700))
+addCom142('3コーナー。残り800m。先頭は'+lead.e.name+'。'
++(own?'★'+own.e.name+'は'+rankOwn+'番手。':''));
 if(cross('m600',remain<=600))
 addCom142('残り600m。先頭は'+lead.e.name+'。'
 +(own?'★'+own.e.name+'は'+rankOwn+'番手。':''));
@@ -45723,9 +45766,13 @@ if(cross('m350',remain<=350))
 addCom142('最後の直線！ 先頭'+lead.e.name+'、'
 +(own?'★'+own.e.name+'は'+rankOwn+'番手。':'各馬追い出します。'));
 if(cross('m200',remain<=200)){
-var second=sortedB()[1];
+var second=ord[1];
 addCom142('残り200m！ '+lead.e.name+'が先頭'
-+(second?'、'+second.e.name+'が迫ります。':'。'))}}
++(second?'、'+second.e.name+'が迫ります。':'。'))}
+if(cross('m100',remain<=100)){
+var second2=ord[1];
+addCom142('残り100m！ '+lead.e.name+'が先頭'
++(second2?'、'+second2.e.name+'が追い上げます！':'、押し切れるか！'))}}
 function frame142(ts){
 if(!B||!B.cv||!B.cv.isConnected)return;
 var dt=B.last?Math.min(.1,(ts-B.last)/1000):0;
@@ -45750,7 +45797,11 @@ setLive142(true,'LIVE');
 banner142('スタート！！',900);
 addCom142('スタートしました！');
 B.runners.forEach(function(o){
-if((o.e.gateDelta29||0)>=.15)
+var ev29=o.e.gateEvent29;
+if(ev29=='rear')addCom142(o.e.name+'、ゲートで立ち上がりました！ 大きく遅れます。');
+else if(ev29=='spook')addCom142(o.e.name+'、ゲートを怯えてなかなか出てきません。出遅れました。');
+else if(ev29=='keen')addCom142(o.e.name+'、掛かり気味に飛び出しました！ 行きたがっています。');
+else if((o.e.gateDelta29||0)>=.15)
 addCom142(o.e.name+'が出遅れました（'+(o.e.gateLabel29||'出遅れ')+'）。')});
 var own=ownRunnerB();
 if(own&&own.e.gateLabel29)
@@ -46778,8 +46829,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.121.7';
+const VERSION_V143='0.122.0';
 const CHANGELOG_V143=[
+ ['0.122.0','発走の種類を増やしました。まれに「ゲートで立ち上がり」(大きく出遅れ)、「ゲートで怯えて出遅れ」(精神力が低い馬・ゲート練習が少ない馬に起きやすい)、「掛かり気味の発走」(出は速いが終盤に響き、差し・追込の馬ほど不利)が起きます。あわせてレース実況を細かくし、スタート直後の隊列(ハナに立った馬・2番手・自分の馬の位置)、向正面のペース、中間地点での前後の馬、3コーナー、先頭交代、残り100mまで、最初から最後まで実況が続くようにしました'],
  ['0.121.7','偉業欄(偉業タブ・知名度タブ)を開いたときに、メディアのタブが横一列に並んでしまう問題を直しました。他のタブと同じ並び(3つずつ2段)になります'],
  ['0.121.6','説明文の表記を現在の仕様に合わせました。レア特性の旧名(新星★・大物◆・怪馬！？)が残っていた配合画面の確率目安・出生時のお知らせ・天井の案内・用語辞典・配合辞典を、現在の名前(若星・大器・異端児とその段階名)に統一しました。あわせて、ファン投票の出走馬の決まり方(残りの枠は収得賞金順)、配合辞典の配合評価(S/A/B/C/D・⭐︎)・インブリード・クロスの説明、関係性「因縁」の最上位(永遠の宿敵)の説明を実際の仕様に合わせて直しました。数値やルールそのものは変わりません'],
  {v:'0.121.5',items:['レース画面（B案）の順位欄（順位速報・着順）に、各馬の人気（○番人気）を表示するようにしました。戦法の横に「戦法・○番人気」の形で出ます。レース開始前の出走表でも、騎手名の後ろに人気が付きます。人気は出走表の単勝オッズ順で確定しているもので、レース中の表示追加のみで、着順や計算は従来通りです']},
