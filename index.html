@@ -4992,6 +4992,16 @@ function betProbV11(card,type,nums){
  return 0}
 function betOddsV11(card,type,nums){
  const t=betTypeV11(type);if(!t)return 0;
+ if(card&&card.pool127&&card.field){
+  const e0=card.field.find(x=>x.no==nums[0]);
+  if(type=='win')return e0?e0.oddsWin||0:0;
+  if(type=='place')return e0?e0.oddsPlace||0:0;
+  const sv=card.field.map(e=>e.winP);
+  card.field.forEach(e=>{if(e.mktP127!=null)e.winP=e.mktP127});
+  let p=0;try{p=betProbV11(card,type,nums)}catch(err){}
+  card.field.forEach((e,i)=>e.winP=sv[i]);
+  if(p<=0)return 0;
+  return clampOddsV11(t[2]/p,9999.9)}
  const p=betProbV11(card,type,nums);
  if(p<=0)return 0;
  const cap=type=='win'?999.9:type=='place'?99.9:9999.9;
@@ -5097,7 +5107,7 @@ function drawRaceCardV11(card,warning){
   ?`<button ${!own||own.done||own.ft>80||own.pasture?'disabled':''} onclick="startRaceV11()">この作戦でレース開始</button>`
   :`<button onclick="startRaceV11()">レースを観戦する</button>`;
  const betList=bets.length
-  ?`<h2>購入済みの馬券</h2>${bets.map(b=>`<div class="c"><b>${betLabelV11(b)}</b> ${yenFull23(b.amountYen)}・${b.odds.toFixed(1)}倍<small>的中すれば払戻 ${yenFull23(Math.floor(b.amountYen*b.odds/10)*10)}(購入時の倍率で確定)</small><div class="r"><button class="o" onclick="cancelBetV11('${b.id}')">取消して返金</button></div></div>`).join('')}`
+  ?`<h2>購入済みの馬券</h2>${bets.map(b=>`<div class="c"><b>${betLabelV11(b)}</b> ${yenFull23(b.amountYen)}・購入時${b.odds.toFixed(1)}倍<small>払戻は確定オッズで計算(目安 ${yenFull23(Math.floor(b.amountYen*b.odds/10)*10)})</small><div class="r"><button class="o" onclick="cancelBetV11('${b.id}')">取消して返金</button></div></div>`).join('')}`
   :'<small>購入済みの馬券はありません。</small>';
  $('app').innerHTML=`
   <h2>出走前確認 ${esc(r.n)}</h2>
@@ -5245,6 +5255,7 @@ function betHitV11(b,orderNos,card){
  return false}
 function settleBetsV11(card,orderNos,scratchedNos){
  scratchedNos=scratchedNos||[];
+ try{finalizePool127(card)}catch(e){}
  const results=[];
  (S.bets||[]).forEach(b=>{
   if(b.key!=card.key||b.settled)return;
@@ -5254,6 +5265,7 @@ function settleBetsV11(card,orderNos,scratchedNos){
    b.payoutYen=b.amountYen;b.result='出走取消のため返金';
    S.money+=b.payoutYen/10000;
   }else if(betHitV11(b,orderNos,card)){
+   try{const fo127=betOddsV11(card,b.type,b.nums);if(fo127>0)b.odds=fo127}catch(e){}
    b.payoutYen=Math.floor(b.amountYen*b.odds/10)*10;
    b.result='的中';
    S.money+=b.payoutYen/10000;
@@ -7344,7 +7356,7 @@ drawRaceCardV11=(card,warning)=>{
   ?`<button ${!own||own.done||own.ft>80||own.pasture?'disabled':''} onclick="startRaceV11()">この作戦でレース開始</button>`
   :`<button onclick="startRaceV11()">レースを観戦する</button>`;
  const betList=bets.length
-  ?`<h2>購入済みの馬券</h2>${bets.map(b=>`<div class="c"><b>${betLabelV11(b)}</b> ${yenFull23(b.amountYen)}・${b.odds.toFixed(1)}倍<small>的中すれば払戻 ${yenFull23(Math.floor(b.amountYen*b.odds/10)*10)}(購入時の倍率で確定)</small><div class="r"><button class="o" onclick="cancelBetV11('${b.id}')">取消して返金</button></div></div>`).join('')}`
+  ?`<h2>購入済みの馬券</h2>${bets.map(b=>`<div class="c"><b>${betLabelV11(b)}</b> ${yenFull23(b.amountYen)}・購入時${b.odds.toFixed(1)}倍<small>払戻は確定オッズで計算(目安 ${yenFull23(Math.floor(b.amountYen*b.odds/10)*10)})</small><div class="r"><button class="o" onclick="cancelBetV11('${b.id}')">取消して返金</button></div></div>`).join('')}`
   :'<small>購入済みの馬券はありません。</small>';
  $('app').innerHTML=`<div class="prerace">
   <h2>出走前確認 ${esc(r.n)}</h2>
@@ -9294,7 +9306,7 @@ drawRaceCardV11=(card,warning)=>{
   ?`<button ${!own||own.done||own.ft>80||own.pasture?'disabled':''} onclick="startRaceV11()">この作戦でレース開始</button>`
   :`<button onclick="startRaceV11()">レースを観戦する</button>`;
  const betList=bets.length
-  ?`<h2>購入済みの馬券</h2>${bets.map(b=>`<div class="c"><b>${betLabelV11(b)}</b> ${yenFull23(b.amountYen)}・${b.odds.toFixed(1)}倍<small>的中すれば払戻 ${yenFull23(Math.floor(b.amountYen*b.odds/10)*10)}(購入時の倍率で確定)</small><div class="r"><button class="o" onclick="cancelBetV11('${b.id}')">取消して返金</button></div></div>`).join('')}`
+  ?`<h2>購入済みの馬券</h2>${bets.map(b=>`<div class="c"><b>${betLabelV11(b)}</b> ${yenFull23(b.amountYen)}・購入時${b.odds.toFixed(1)}倍<small>払戻は確定オッズで計算(目安 ${yenFull23(Math.floor(b.amountYen*b.odds/10)*10)})</small><div class="r"><button class="o" onclick="cancelBetV11('${b.id}')">取消して返金</button></div></div>`).join('')}`
   :'<small>購入済みの馬券はありません。</small>';
  $('app').innerHTML=`<div class="prerace">
   <h2>出走前確認 ${esc(r.n)}</h2>
@@ -27631,8 +27643,21 @@ showInstantResult14=function(card,res){
     if(tbl)tbl.insertAdjacentHTML('afterend',html);
     else app.insertAdjacentHTML('beforeend',html)}}
  }catch(e){}
+ try{
+  if(card&&card.pool127&&!document.querySelector('.poolRes127')){
+   const app=$('app');
+   if(app){
+    const P=card.pool127;
+    const html='<div class="c poolRes127"><b>観客数 '+P.att.toLocaleString()
+     +'人・馬券売上 '+yenFull23(P.total)+'</b><small>会場 '+yenFull23(P.onsite)
+     +'／ネット '+yenFull23(P.net)+'・単勝プール '+yenFull23(P.winPool)+'</small></div>';
+    const tbls=app.querySelectorAll('table');
+    const tbl=tbls.length?tbls[tbls.length-1]:null;
+    if(tbl)tbl.insertAdjacentHTML('afterend',html);
+    else app.insertAdjacentHTML('beforeend',html)}}
+ }catch(e){}
  return r};
- 
+
 const startRacePrev58=window.startRaceV11;
 window.startRaceV11=function(){
  const r=startRacePrev58.apply(this,arguments);
@@ -42629,6 +42654,96 @@ computeOddsV11=card=>{
 
  
 
+function hash127(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return((h>>>0)%10000)/10000}
+function poolBase127(card){
+ const r=card.race||{};
+ const local=card.mode=='local';
+ let att,perCap;
+ if(local){
+  if(r.kind=='準重賞'){att=5200;perCap=260000}
+  else if(r.kind=='特別'){att=3800;perCap=200000}
+  else if((r.subStep||0)>=7){att=2600;perCap=120000}
+  else if((r.subStep||0)>=4){att=2000;perCap=90000}
+  else if((r.subStep||0)>=1){att=1500;perCap=70000}
+  else{att=1000;perCap=55000}
+ }else{
+  if(r.g=='G1'){att=82000;perCap=2200000}
+  else if(r.g=='G2'){att=48000;perCap=160000}
+  else if(r.g=='G3'){att=34000;perCap=130000}
+  else if(r.kind=='L'){att=19000;perCap=90000}
+  else if(r.kind=='OP'){att=13000;perCap=75000}
+  else if(/新馬|未勝利/.test(r.n||'')){att=4800;perCap=45000}
+  else{att=6500;perCap=55000}}
+ const h1=hash127(card.key+'|att'),h2=hash127(card.key+'|cap');
+ const topPop=Math.max(...card.field.map(e=>e.popScore!=null?e.popScore:50));
+ att=Math.round(att*(0.88+h1*0.24)*(1+Math.max(0,topPop-60)*0.006)/10)*10;
+ const total=Math.round(att*perCap*(0.9+h2*0.2));
+ return{att,total,onsite:Math.round(total*0.24),net:total-Math.round(total*0.24),
+  winPool:Math.round(total*0.05),placePool:Math.round(total*0.07),stage:1}}
+function applyPoolOdds127(card){
+ const P=card.pool127;if(!P)return;
+ const stage=card.poolFinal127?3:((S.bets||[]).some(b=>b.key==card.key&&!b.settled)?2:1);
+ P.stage=stage;
+ const amp=[0,0.05,0.10,0.16][stage];
+ const drift=e=>1+(hash127(card.key+'|'+stage+'|'+e.no)-0.5)*2*amp;
+ const F=card.field;
+ const popF=e=>1+((e.popScore!=null?e.popScore:50)-50)*0.006;
+ const wW=F.map(e=>Math.max(0.0001,(e.winP||0.01))*popF(e)*drift(e));
+ const sW=wW.reduce((a,b)=>a+b,0)||1;
+ const nPl=F.length>=8?3:2;
+ const wP=F.map(e=>Math.max(0.0001,(e.placeP||0.01))*popF(e)*drift(e));
+ const sP=wP.reduce((a,b)=>a+b,0)||1;
+ const pWinTot=P.winPool+(P.playerWinTot127||0);
+ const pPlaceTot=P.placePool+(P.playerPlaceTot127||0);
+ F.forEach((e,i)=>{
+  e.mktP127=wW[i]/sW;
+  const wp=P.winPool*e.mktP127+((P.playerWin127||{})[e.no]||0);
+  e.oddsWin=clampOddsV11(0.80*pWinTot/Math.max(1,wp),999.9);
+  const pp=P.placePool*(wP[i]/sP)+((P.playerPlace127||{})[e.no]||0);
+  e.oddsPlace=clampOddsV11(0.80*pPlaceTot/(nPl*Math.max(1,pp)),99.9)});
+ [...F].sort((a,b)=>a.oddsWin-b.oddsWin||b.winP-a.winP).forEach((e,i)=>e.pop=i+1)}
+function ensurePool127(card){
+ if(!card||!card.field||!card.field.length)return;
+ if(!card.pool127)card.pool127=poolBase127(card);
+ applyPoolOdds127(card)}
+function finalizePool127(card){
+ if(!card||!card.pool127||card.poolFinal127)return;
+ const P=card.pool127;
+ P.playerWin127={};P.playerPlace127={};P.playerWinTot127=0;P.playerPlaceTot127=0;
+ (S.bets||[]).forEach(b=>{
+  if(b.key!=card.key||b.settled)return;
+  if(b.type=='win'){P.playerWin127[b.nums[0]]=(P.playerWin127[b.nums[0]]||0)+b.amountYen;P.playerWinTot127+=b.amountYen}
+  if(b.type=='place'){P.playerPlace127[b.nums[0]]=(P.playerPlace127[b.nums[0]]||0)+b.amountYen;P.playerPlaceTot127+=b.amountYen}});
+ card.poolFinal127=1;
+ applyPoolOdds127(card)}
+const computeOddsPrev127=computeOddsV11;
+computeOddsV11=card=>{
+ const r=computeOddsPrev127(card);
+ try{ensurePool127(card)}catch(e){}
+ return r};
+const drawRaceCardPrev127=drawRaceCardV11;
+drawRaceCardV11=(card,warning)=>{
+ const r=drawRaceCardPrev127(card,warning);
+ try{
+  if(card&&card.pool127&&!document.querySelector('.pool127')){
+   const app=$('app');if(app){
+    const P=card.pool127;
+    const div=document.createElement('div');
+    div.className='c pool127';
+    div.innerHTML='<b>観客数 '+P.att.toLocaleString()+'人・馬券売上 '+yenFull23(P.total)+'</b>'
+     +'<small>会場 '+yenFull23(P.onsite)+'／ネット '+yenFull23(P.net)
+     +'・単勝プール '+yenFull23(P.winPool)+'（発売中・払戻は確定オッズ）</small>';
+    const h2=app.querySelector('h2');
+    if(h2)h2.insertAdjacentElement('afterend',div);
+    else app.insertAdjacentElement('afterbegin',div)}}
+ }catch(e){}
+ return r};
+try{
+ const cat127=GLOSSARY46.find(([c])=>c=='レース・クラス');
+ if(cat127&&!cat127[1].some(([n])=>n=='オッズと馬券プール'))
+  cat127[1].push(['オッズと馬券プール','オッズは、そのレースの馬券を買った全員のお金を集めたプールから計算されます（現実の競馬と同じパリミュチュエル方式）。人気の高い馬ほど票が集まるため、オッズは実力どおりの勝率より少し低くなります。払戻は購入時点ではなく、レース確定時点の最終オッズ（確定オッズ）で計算されます。各レースの観客数と馬券売上は、レースカードと結果画面に表示されます。']);
+}catch(e){}
+
 function traitFromRace123(card,order){
  if(!card||!card.race||!order||!order.length)return;
  const w=order[0];if(!w||!w.e)return;
@@ -44501,7 +44616,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.126.0';
+const VERSION_V141='0.127.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -47056,8 +47171,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.126.0';
+const VERSION_V143='0.127.0';
 const CHANGELOG_V143=[
+ ['0.127.0','馬券を現実のパリミュチュエル方式にしました。各レースに観客数と馬券売上(会場分とネット分)があり、全員の購入を集めたプールからオッズを計算します。人気の高い馬ほど票が集まってオッズが下がります。払戻は購入時ではなくレース確定時点の最終オッズ(確定オッズ)で計算されるようになりました'],
  ['0.126.0','オッズと人気の計算を、実際のレースの着順計算(スコアをタイム換算し、運の幅を加えて競う方式)と同じ仕組みで求めた勝率に合わせました。これまではスコアから単純に確率化していたため、実力差が小さいレースでは人気ほどの差が実際には付かず、1番人気が過大評価気味でした。今後は表示されるオッズが実際の勝率に近い数字になります。人気度の補正によるオッズの歪みも無くしました'],
  ['0.125.0','地方競馬のクラスを現実に近づけました。各級を収得賞金で組分け(C3〜C1・B3〜B1・A2〜A1)し、上の組への格上挑戦も可能に。地方のOPは「特別」、Lは「準重賞」に改称しました(中央のOP・Lはそのまま)。レース名・番組・出走条件に細分化した組が表示されます'],
  ['0.124.1','セリ欄の幼駒と繁殖牝馬のカードに評価額を表示しました。セール上場馬は基準価格の横、常時即決はカード情報欄、牧場から直接購入は提示価格の横に評価額が出ます(地方向けは地方の相場に合わせた評価額)。あわせて牧場タブの自牧場の幼駒にも評価額を表示しました'],
