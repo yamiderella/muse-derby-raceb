@@ -5263,11 +5263,17 @@ function settleCardBySimulationV11(card){
  const ownEntry=card.field.find(lkF81('F','own',null));
  const scratched=ownEntry?[ownEntry.no]:[];
  const runners=card.field.filter(e=>!scratched.includes(e.no));
- const order=[...runners].map(e=>({
+ const rawOrder=[...runners].map(e=>({
    e,T:100-(e.score/1.3)*.12+R(-2.5,2.5)*(1.25-(e.mn||50)/200)+(e.gateT29||0)}))
   .sort((a,b)=>a.T-b.T);
- settleBetsV11(card,order.map(o=>o.e.no),scratched);
- settle(card.race,order.map(o=>o.e.own?null:o.e.name));
+ const dnfList=rawOrder.filter(o=>entryDnf142(o.e));
+ const order=rawOrder.filter(o=>!entryDnf142(o.e));
+ rollInterference142(order,o=>o.T,0.45);
+ card.dnfNos44=dnfList.map(o=>o.e.no);
+ settleBetsV11(card,order.map(o=>o.e.no).concat(dnfList.map(o=>o.e.no)),scratched);
+ const settleList=order.map(o=>o.e.own?null:o.e.name);
+ dnfList.forEach(o=>settleList.push(o.e.own?null:o.e.name));
+ settle(card.race,settleList);
  markRaceRanV11(card);
  say(`${card.race.n}の結果が確定しました(1着 ${order[0].e.name})`)}
 function settleAllBetsBeforeWeekV11(){
@@ -7556,7 +7562,7 @@ function relSummary14(name){
   .filter(r=>(r.a==name||r.b==name)&&(r.rival>=2||r.friend>=2))
   .map(r=>({other:r.a==name?r.b:r.a,rival:r.rival,friend:r.friend}))
   .sort((x,y)=>(y.rival+y.friend)-(x.rival+x.friend)).slice(0,4)}
-function injuryRoll14(h,context){
+function injuryOutcome14(h,context){
  if(!h||injured14(h))return null;
  const hl=h.hl||50,ft=h.ft||0;
  let p=context=='race'?0.009:0.004;
@@ -7566,8 +7572,14 @@ function injuryRoll14(h,context){
  p=Math.min(p,0.045);
  if(Math.random()>=p)return null;
  const sevRoll=Math.random();
- if(sevRoll<0.06){ 
-  const cost=200;
+ if(sevRoll<0.06)return{dead:true,cost:200};
+ if(sevRoll<0.22)return{sev:3,label:'重度の故障・手術',weeks:I(12,24),cost:I(1000,2500)};
+ if(sevRoll<0.55)return{sev:2,label:'故障・手術',weeks:I(6,10),cost:I(300,800)};
+ return{sev:1,label:'軽度の故障',weeks:I(2,4),cost:0}}
+function applyInjury14(h,inj){
+ if(!h||!inj)return null;
+ if(inj.dead){
+  const cost=inj.cost||200;
   S.money-=cost;
   const pop=(typeof ensurePopV12=='function')?ensurePopV12(h):50;
   say(`${h.n}は予後不良のため亡くなりました(処分費用 -${yen(cost)})`);
@@ -7575,25 +7587,33 @@ function injuryRoll14(h,context){
    addNewsV12('訃報',`${h.n}に献花台が設置されました`,
     `${h.n}が予後不良のため亡くなりました。関係者とファンのために献花台が設置され、多くの花が手向けられています。${pop>=60?'人気馬の死に、競馬界に悲しみが広がっています。':''}`,0);
   return{dead:true,cost}}
- if(sevRoll<0.22){
-  const weeks=I(12,24),cost=I(1000,2500);
-  S.money-=cost;
-  h.injury={sev:3,label:'重度の故障・手術',until:absWeek()+weeks,surgery:cost};
-  h.mot=clamp14(ensureMot14(h)-25,0,100);
-  say(`${h.n}が重度の故障で手術を受けました(手術代 -${yen(cost)}・休養${weeks}週)`);
-  return h.injury}
- if(sevRoll<0.55){
-  const weeks=I(6,10),cost=I(300,800);
-  S.money-=cost;
-  h.injury={sev:2,label:'故障・手術',until:absWeek()+weeks,surgery:cost};
-  h.mot=clamp14(ensureMot14(h)-18,0,100);
-  say(`${h.n}が故障で手術を受けました(手術代 -${yen(cost)}・休養${weeks}週)`);
-  return h.injury}
- const weeks=I(2,4);
- h.injury={sev:1,label:'軽度の故障',until:absWeek()+weeks,surgery:0};
- h.mot=clamp14(ensureMot14(h)-12,0,100);
- say(`${h.n}が軽度の故障で${weeks}週間の休養に入りました`);
+ const weeks=inj.weeks,cost=inj.cost||0;
+ if(cost)S.money-=cost;
+ h.injury={sev:inj.sev,label:inj.label,until:absWeek()+weeks,surgery:cost};
+ h.mot=clamp14(ensureMot14(h)-(inj.sev==3?25:inj.sev==2?18:12),0,100);
+ if(inj.sev==3)say(`${h.n}が重度の故障で手術を受けました(手術代 -${yen(cost)}・休養${weeks}週)`);
+ else if(inj.sev==2)say(`${h.n}が故障で手術を受けました(手術代 -${yen(cost)}・休養${weeks}週)`);
+ else say(`${h.n}が軽度の故障で${weeks}週間の休養に入りました`);
  return h.injury}
+function injuryRoll14(h,context){
+ const inj=injuryOutcome14(h,context);
+ return inj?applyInjury14(h,inj):null}
+function entryDnf142(e){
+ return!!(e&&e.injRolled142&&e.injPre142&&(e.injPre142.dead||e.injPre142.sev>=2))}
+function rollInterference142(items,tmOf,margin){
+ if(!items||items.length<2)return null;
+ const n=Math.min(5,items.length-1);
+ for(let i=0;i<n;i++){
+  if(Math.random()>=0.008)continue;
+  const off=items[i],ot=tmOf(off);
+  let vi=-1;
+  for(let j=i+1;j<items.length;j++){
+   if(tmOf(items[j])-ot<=margin)vi=j;else break}
+  if(vi<0)continue;
+  const vic=items[vi];
+  items.splice(i,1);items.splice(vi,0,off);
+  return{off:off.e.name,vic:vic.e.name,from:i+1,to:vi+1}}
+ return null}
 function removeDeadHorse14(h){
  if(!h)return;
  const lists=[S.hs];
@@ -7669,7 +7689,13 @@ settle=(r,list)=>{
    raceMot14(p.h,p.rank);
    raceGrowth14(p.h,p.rank);
    p.h.lastRaceWeek=absWeek();
-   const inj=injuryRoll14(p.h,'race');
+   let inj=null;
+   const ce=card?card.field.find(e=>{
+    if(e.own)return(e.baseName||e.name)==p.h.n;
+    try{return horseByEntry14(e)===p.h}catch(_){return false}}):null;
+   if(ce&&ce.injRolled142){
+    if(ce.injPre142&&!injured14(p.h))inj=applyInjury14(p.h,ce.injPre142)}
+   else inj=injuryRoll14(p.h,'race');
    if(inj&&inj.dead)removeDeadHorse14(p.h)});
   if(ownHorse&&ownHorse.trainedWeek==absWeek()){
    ownHorse.ft=Math.min(100,(ownHorse.ft||0)+10);
@@ -7683,7 +7709,9 @@ buildRaceCardV11=(ownHorse,r)=>{
   const h=horseByEntry14(e);
   e.mot=h?Math.round(ensureMot14(h)):55;
   const rb=relBuff14(e.baseName||e.name,names);
-  e.relBuff=rb.buff;e.relNotes=rb.notes});
+  e.relBuff=rb.buff;e.relNotes=rb.notes;
+  e.injPre142=h?injuryOutcome14(h,'race'):null;
+  e.injRolled142=h?1:0});
  computeOddsV11(card);
  save();
  return card};
@@ -7742,26 +7770,37 @@ function finishCardInstant14(card){
   own.done=1;own.run=(own.run||0)+1;own.lj=ownEntry.jkIdx;
   own.racedWeek=absWeek()}
  card.doneRace=1;
- const order=[...card.field].map(e=>({e,
+ const rawOrder=[...card.field].map(e=>({e,
    T:100-(e.score/1.3)*.12+R(-2.5,2.5)*(1.25-(e.mn||50)/200)+(e.gateT29||0)}))
   .sort((a,b)=>a.T-b.T);
+ const dnfList=rawOrder.filter(o=>entryDnf142(o.e));
+ const order=rawOrder.filter(o=>!entryDnf142(o.e));
+ const interf=rollInterference142(order,o=>o.T,0.45);
+ card.dnfNos44=dnfList.map(o=>o.e.no);
+ card.interf142=interf;
  const r=card.race;
  const rank=ownEntry?order.findIndex(o=>o.e.own)+1:0;
+ const ownDnf=dnfList.some(o=>o.e.own);
  let prize=0;
  if(own&&ownEntry){
-  prize=Math.round(r.p*([1,.4,.25,.15,.1][rank-1]||0))+55;
+  prize=ownDnf?0:Math.round(r.p*([1,.4,.25,.15,.1][rank-1]||0))+55;
   S.money+=prize;own.ft=Math.min(100,(own.ft||0)+30);
   if(rank==1){own.win=(own.win||0)+1;
    own.cl=window.promoteClV4?promoteClV4(own.cl,r):Math.min(4,(own.cl||0)+1);
    if(['G1','G2','G3'].includes(r.g))(S.wins=S.wins||[]).push({n:r.n,g:r.g,y:S.y,h:own.n});
    own.wp=(own.wp||0)+prize-55}
   own.earn=(own.earn||0)+prize;S.totalPrize=(S.totalPrize||0)+prize;
-  say(`${own.n} ${r.n} ${rank}着(+${yen(prize)})`)}
- settle(r,order.map(o=>o.e.own?null:o.e.name));
+  if(ownDnf)say(`${own.n} ${r.n} 競走中止`);
+  else say(`${own.n} ${r.n} ${rank}着(+${yen(prize)})`)}
+ const settleList=order.map(o=>o.e.own?null:o.e.name);
+ dnfList.forEach(o=>settleList.push(o.e.own?null:o.e.name));
+ settle(r,settleList);
  if(typeof markRaceRanV11=='function')markRaceRanV11(card);
- const betResults=settleBetsV11(card,order.map(o=>o.e.no),[]);
+ const betResults=settleBetsV11(card,order.map(o=>o.e.no).concat(dnfList.map(o=>o.e.no)),[]);
  racing=0;save();
- return{order,rank,prize,betResults}}
+ return{order,rank,prize,betResults,
+  dnf:dnfList.map(o=>({name:o.e.name,own:!!o.e.own,dead:!!(o.e.injPre142&&o.e.injPre142.dead)})),
+  interf}}
 function showInstantResult14(card,res){
  const r=card.race,ownEntry=card.field.find(lkF81('F','own',null));
  const bt=(r.d*.0625-6)*(r.s=='ダ'?1.04:1);
@@ -7771,7 +7810,7 @@ function showInstantResult14(card,res){
   ?betResultsHtml111(res.betResults)
   :'<small>このレースの馬券は買っていません。</small>';
  $('app').innerHTML=`<h2>確定 ${esc(r.n)}</h2>
-  ${ownEntry?`<div class="c"><b>${esc(ownEntry.name)} ${res.rank}着</b><small>作戦 ${ownEntry.tactic}・騎手 ${esc(ownEntry.jkName)}・タイム ${tm(res.order[res.rank-1].T)}・獲得 ${yen(res.prize)}(出走手当55万円を含む)</small></div>`
+  ${ownEntry?(res.rank>0?`<div class="c"><b>${esc(ownEntry.name)} ${res.rank}着</b><small>作戦 ${ownEntry.tactic}・騎手 ${esc(ownEntry.jkName)}・タイム ${tm(res.order[res.rank-1].T)}・獲得 ${yen(res.prize)}(出走手当55万円を含む)</small></div>`:`<div class="c"><b>${esc(ownEntry.name)} 競走中止</b><small>レース中に故障が発生し、競走を中止しました。作戦 ${ownEntry.tactic}・騎手 ${esc(ownEntry.jkName)}</small></div>`)
     :`<div class="c"><b>1着 ${esc(res.order[0].e.name)}</b><small>作戦 ${res.order[0].e.tactic}・騎手 ${esc(res.order[0].e.jkName)}</small></div>`}
   <small>表を横にスクロールすると賞金と手当が見られます。</small>
   <div style="overflow-x:auto"><table style="white-space:nowrap">
@@ -7785,6 +7824,8 @@ function showInstantResult14(card,res){
      <td class="num">${tm(o.T)}</td><td class="num">${yen(p)}</td>
      <td class="num">55万円</td><td class="num">${yen(p+55)}</td></tr>`}).join('')}
   </table></div>
+  ${(res.dnf&&res.dnf.length)?`<div class="c"><b>競走中止</b><small>${res.dnf.map(d=>esc(d.name)+(d.dead?'（予後不良）':'')).join('、')}</small></div>`:''}
+  ${res.interf?`<div class="c"><b>降着</b><small>${esc(res.interf.off)}は${esc(res.interf.vic)}への斜行により、${res.interf.from}着から${res.interf.to}着に降着しました。</small></div>`:''}
   ${betHtml}
   <div class="r">${btn('牧場へ戻る','tab',1)}${btn('日程へ戻る','tab',2)}</div>`;
  window.scrollTo(0,0)}
@@ -19446,11 +19487,12 @@ function recordCardHist44(card,orderNos,scratchedNos){
  const week=card.week||absWeek();
  const mode=card.mode||S.mode||'central';
  (orderNos||[]).forEach((no,i)=>{
-  if((scratchedNos||[]).includes(no))return;
+  const isDnf=(card.dnfNos44||[]).includes(no);
+  if(!isDnf&&(scratchedNos||[]).includes(no))return;
   const e=lkFind108(card.field,'F','no',no);
   if(!e)return;
   const h=e.own?ownHorseByKey44(e):rivalHorseByEntry44(e);
-  addHist44(h,week,card.race,i+1,mode,
+  addHist44(h,week,card.race,isDnf?'\u4e2d':i+1,mode,
    e.own?HIST_CAP44:HIST_CAP_RIVAL44)})}
 const settleBetsPrev44=settleBetsV11;
 settleBetsV11=function(card,orderNos,scratchedNos){
@@ -19470,7 +19512,14 @@ settle=function(r,list){
     if(!m)return;
     const rv=(S.rivals||[]).find(v=>v.name==m[2]);
     const x=rv&&(rv.horses||[]).find(y=>y.n==m[1]);
-    addHist44(x,absWeek(),r,i+1,S.mode||'central',
+    let rk=i+1;
+    try{
+     const cc=Object.values(S.raceCards||{})
+      .find(c=>c.week==absWeek()&&c.race.n==r.n);
+     if(cc&&(cc.dnfNos44||[]).length){
+      const ee=(cc.field||[]).find(en=>(en.baseName||en.name)==m[1]);
+      if(ee&&cc.dnfNos44.includes(ee.no))rk='\u4e2d'}}catch(_){}
+    addHist44(x,absWeek(),r,rk,S.mode||'central',
      HIST_CAP_RIVAL44)})}
  }catch(e){}
  return result};
@@ -19638,7 +19687,7 @@ function histHtml44(h){
   const surf=x[3]=='ダ'?'ダート':x[3]=='芝'?'芝':(x[3]||'');
   return`<tr><td>${date}</td><td>${esc(x[1])}${x[5]?` <small>${esc(x[5])}</small>`:''}</td>`
    +`<td>${esc(x[2]||'')}</td><td>${surf}${x[4]?x[4]+'m':''}</td>`
-   +`<td class="num"><b>${x[6]}着</b></td>`
+   +`<td class="num"><b>${x[6]=='中'?'競走中止':x[6]+'着'}</b></td>`
    +`<td class="num">${x[7]?yen(x[7]):'—'}</td></tr>`}).join('');
  return`<small>通算${h.run||list.length}戦${h.win||0}勝・総賞金${yen(h.earn||0)}`
   +`（記録${list.length}レース分・新しい順）</small>`
@@ -24034,7 +24083,7 @@ function histHtml523(h){
   const cls=grade?` class="histWin523 histWin${grade}_523"`:'';
   return`<tr${cls}><td>${date}</td><td>${esc(x[1])}${x[5]?` <small>${esc(x[5])}</small>`:''}</td>`
    +`<td>${esc(x[2]||'')}</td><td>${surf}${x[4]?x[4]+'m':''}</td>`
-   +`<td class="num"><b>${x[6]}着</b></td>`
+   +`<td class="num"><b>${x[6]=='中'?'競走中止':x[6]+'着'}</b></td>`
    +`<td class="num">${x[7]?yen(x[7]):'—'}</td></tr>`}).join('');
  const legend=hasWin
   ?`<small class="histLegend523"><span>重賞勝利</span>`
@@ -27489,6 +27538,26 @@ showInstantResult14=function(card,res){
   document.querySelectorAll('div.settleNote39')
    .forEach(el=>el.remove());
   if(card&&card.record58)applyRecordDom58(card.record58);
+ }catch(e){}
+ try{
+  if(res&&((res.dnf&&res.dnf.length)||res.interf)
+   &&!document.querySelector('.accident123')){
+   const app=$('app');
+   if(app){
+    let html='';
+    if(res.dnf&&res.dnf.length)
+     html+='<div class="c accident123"><b>競走中止</b><small>'
+      +res.dnf.map(d=>esc(d.name)+(d.dead?'（予後不良）':'')).join('、')
+      +'</small></div>';
+    if(res.interf)
+     html+='<div class="c accident123"><b>降着</b><small>'
+      +esc(res.interf.off)+'は'+esc(res.interf.vic)
+      +'への斜行により、'+res.interf.from+'着から'+res.interf.to
+      +'着に降着しました。</small></div>';
+    const tbls=app.querySelectorAll('table');
+    const tbl=tbls.length?tbls[tbls.length-1]:null;
+    if(tbl)tbl.insertAdjacentHTML('afterend',html);
+    else app.insertAdjacentHTML('beforeend',html)}}
  }catch(e){}
  return r};
  
@@ -33547,11 +33616,12 @@ recordCardHist44=function(card,orderNos,scratchedNos){
  const week=card.week||absWeek();
  const mode=card.mode||S.mode||'central';
  (orderNos||[]).forEach((no,i)=>{
-  if((scratchedNos||[]).includes(no))return;
+  const isDnf=(card.dnfNos44||[]).includes(no);
+  if(!isDnf&&(scratchedNos||[]).includes(no))return;
   const e=lkFind108(card.field,'F','no',no);
   if(!e)return;
   const h=e.own?ownHorseByKey44(e):rivalHorseByEntry44(e);
-  addHist85(h,week,card.race,i+1,mode,
+  addHist85(h,week,card.race,isDnf?'中':i+1,mode,
    e.own?HIST_CAP44:HIST_CAP_RIVAL44,e.jkName||'')})};
 
  
@@ -44346,7 +44416,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.122.1';
+const VERSION_V141='0.123.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -44656,7 +44726,7 @@ var el=$('stand142');if(!el||!B)return;
 var lead=sortedB();
 el.innerHTML=lead.map(function(o,i){
 var p=popOf142(o);
-return '<div class="srow142"><span>'+(i+1)+'位</span>'+gate(o)
+return '<div class="srow142"><span>'+(o.dnf?'競走中止':(i+1)+'位')+'</span>'+gate(o)
 +' <span class="d" style="background:'+o.e.col+'"></span>'
 +(o.e.own?'<span class="own">★'+esc(o.e.name)+'</span>':esc(o.e.name))
 +' <small>'+esc(o.e.tactic)+(p?'・'+p+'番人気':'')+'</small></div>'}).join('');
@@ -44671,8 +44741,12 @@ return '<div class="srow142">'+gate(o)
 +' <span class="d" style="background:'+o.e.col+'"></span>'
 +(o.e.own?'<span class="own">★'+esc(o.e.name)+'</span>':esc(o.e.name))
 +' <small>'+esc(o.e.tactic)+'・'+esc(o.e.jkName)+(p?'・'+p+'番人気':'')+'</small></div>'}).join('')}
-function settleB142(card,order){
+function settleB142(card,order,dnfList){
 if(card.doneRace)return null;
+dnfList=dnfList||[];
+var interf=rollInterference142(order,function(o){return o.sec},0.25);
+card.dnfNos44=dnfList.map(function(o){return o.e.no});
+card.interf142=interf;
 var own=(typeof ownHorseOfCardV11=='function')
 ?ownHorseOfCardV11(card):null;
 var ownEntry=card.field.find(function(e){return e.own});
@@ -44680,9 +44754,10 @@ card.doneRace=1;
 delete card.live142;delete card.liveSnap142;
 var r=card.race;
 var rank=ownEntry?order.findIndex(function(o){return o.e.own})+1:0;
+var ownDnf=dnfList.some(function(o){return o.e.own});
 var prize=0;
 if(own&&ownEntry){
-prize=Math.round(r.p*([1,.4,.25,.15,.1][rank-1]||0))+55;
+prize=ownDnf?0:Math.round(r.p*([1,.4,.25,.15,.1][rank-1]||0))+55;
 S.money+=prize;
 own.ft=Math.min(100,(own.ft||0)+30);
 if(rank==1){
@@ -44694,12 +44769,17 @@ if(['G1','G2','G3'].indexOf(r.g)>=0)
 own.wp=(own.wp||0)+prize-55}
 own.earn=(own.earn||0)+prize;
 S.totalPrize=(S.totalPrize||0)+prize;
-say(own.n+' '+r.n+' '+rank+'着(+'+yen(prize)+')')}
-settle(r,order.map(function(o){return o.e.own?null:o.e.name}));
+if(ownDnf)say(own.n+' '+r.n+' 競走中止');
+else say(own.n+' '+r.n+' '+rank+'着(+'+yen(prize)+')')}
+var settleList142=order.map(function(o){return o.e.own?null:o.e.name});
+dnfList.forEach(function(o){settleList142.push(o.e.own?null:o.e.name)});
+settle(r,settleList142);
 if(typeof markRaceRanV11=='function')markRaceRanV11(card);
-var betResults=settleBetsV11(card,order.map(function(o){return o.e.no}),[]);
+var betResults=settleBetsV11(card,order.map(function(o){return o.e.no}).concat(dnfList.map(function(o){return o.e.no})),[]);
 racing=0;save();
-return{order:order,rank:rank,prize:prize,betResults:betResults}}
+return{order:order,rank:rank,prize:prize,betResults:betResults,
+dnf:dnfList.map(function(o){return{name:o.e.name,own:!!o.e.own,
+dead:!!(o.e.injPre142&&o.e.injPre142.dead)}}),interf:interf}}
 function beginCount142(){
 if(!B||B.state!='idle')return;
 B.state='gate';B.cd=0;B.door=0;B.doorT=0;
@@ -44708,10 +44788,16 @@ function startB142(card,fixedOrder,replay){
 killFs142();
 var r=card.race,info=courseInfo(r),left=!!info.left;
 var runners=buildRunners142(card,fixedOrder);
+runners.forEach(function(o){
+if(entryDnf142(o.e)){
+if(o.e.dnfU142==null)o.e.dnfU142=0.5+Math.random()*0.38;
+o.dnfU=o.e.dnfU142}});
 var order=[...runners].sort(function(a,b){return a.fin-b.fin});
 var winner=order[0];
 var dur=(r.d/49.5+.5)*(r.s=='ダ'?1.012:1);
 runners.forEach(function(o){o.finishAt=dur*o.fin});
+runners.forEach(function(o){
+if(o.dnfU!=null)o.dnfSim=(o.delay*(dur/winner.sec))+o.dnfU*o.finishAt});
 var totalDur=dur*order[order.length-1].fin+1.2;
 $('app').innerHTML=raceScreenHtml142(card,replay);
 window.scrollTo(0,0);
@@ -45754,6 +45840,7 @@ var r=B.race;
 var t=sim-(o.delay*(B.dur/B.winnerSec));
 if(t<=0)return 0;
 var u=t/o.finishAt;
+if(o.dnfU!=null&&u>o.dnfU)u=o.dnfU;
 var m;
 if(u<1)m=Math.max(0,u+(o.amp+o.k*Math.sin(Math.PI*u))*Math.sin(Math.PI*u));
 else m=1+.06*(1-Math.exp(-(t-o.finishAt)/(B.dur*.16)));
@@ -45811,7 +45898,12 @@ addCom142('残り200m！ '+lead.e.name+'が先頭'
 if(cross('m100',remain<=100)){
 var second2=ord[1];
 addCom142('残り100m！ '+lead.e.name+'が先頭'
-+(second2?'、'+second2.e.name+'が追い上げます！':'、押し切れるか！'))}}
++(second2?'、'+second2.e.name+'が追い上げます！':'、押し切れるか！'))}
+B.runners.forEach(function(o){
+if(o.dnfU!=null&&!o.dnf&&B.sim>=o.dnfSim){
+o.dnf=1;
+addCom142(o.e.name+'、脚元に異常か大きく遅れ始めました。そのまま競走を中止しました。',true);
+if(o.e.own)banner142('競走中止',1600)}})}
 function frame142(ts){
 if(!B||!B.cv||!B.cv.isConnected)return;
 var dt=B.last?Math.min(.1,(ts-B.last)/1000):0;
@@ -45943,7 +46035,9 @@ return 'ゴール'}
 function finishB142(skip){
 if(!B||B.state=='done')return;
 if(B.state=='photo'&&!skip)return;
-var order=B.order;
+B.runners.forEach(function(o){if(o.dnfU!=null)o.dnf=1});
+var order=B.order.filter(function(o){return !o.dnf});
+var dnfList=B.order.filter(function(o){return o.dnf});
 if(skip)B.runners.forEach(function(o){o.pos=posOf142(o,B.endSim+3)});
 var gap=order.length>1?order[1].sec-order[0].sec:9;
 var doEnd=function(){
@@ -45954,15 +46048,22 @@ var o1=order[0],o2=order[1],o3=order[2];
 addCom142('ゴールイン！ 1着 '+o1.e.name
 +(o2?'、2着 '+o2.e.name:'')+(o3?'、3着 '+o3.e.name:'')+'。');
 var own=ownRunnerB();
-if(own)addCom142('★'+own.e.name+'は'
-+(order.indexOf(own)+1)+'着でした。');
+if(own)addCom142(own.dnf
+?('★'+own.e.name+'は競走中止となりました。')
+:('★'+own.e.name+'は'+(order.indexOf(own)+1)+'着でした。'));
 setLive142(false,'ゴール');
 banner142('ゴール！',1200);
 var bs=$('bStart142');if(bs)bs.textContent='もう一度';
 var bkE=$('bSkip142');if(bkE)bkE.textContent='結果へ';
 if(!B.replay&&!B.settled){
 B.settled=true;
-B.res=settleB142(B.card,order)}
+B.res=settleB142(B.card,order,dnfList);
+if(B.res&&B.res.interf)
+addCom142('審議が行われていましたが、'+B.res.interf.off+'は'
++B.res.interf.vic+'への斜行により、'+B.res.interf.from+'着から'
++B.res.interf.to+'着へ降着となりました。');
+if(B.res&&B.res.dnf)B.res.dnf.forEach(function(d){
+if(d.dead)addCom142(d.name+'は予後不良と診断されました。')})}
 if(B.replay){
 var row=$('okrow');
 if(row)row.innerHTML='<button style="font-size:18px;padding:12px 32px" onclick="window.__backResult142()">結果に戻る</button>'}};
@@ -46868,8 +46969,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.122.1';
+const VERSION_V143='0.123.0';
 const CHANGELOG_V143=[
+ ['0.123.0','レース中のアクシデントを追加しました。故障の発生確率・重さの内訳は従来通りですが、中度の故障(手術)以上はレース中に発生するようになり、その馬は減速して競走中止になります(実況と順位欄に表示され、着順は繰り上がります)。予後不良もレース中の発生として表示されます。軽度の故障は従来通り完走後に判明します。また斜行・降着を追加しました: 上位でゴールした馬が僅差の後続馬を妨害したと判定された場合、審議の末にその馬が被害馬の後ろへ降着し、着順・賞金・馬券は降着後の順位で確定します'],
  ['0.122.1','ライバルの競走馬の名前に付いていた年の数字(例: ○○27)をやめました。補充で生まれるライバル競走馬は、重複しない本名が付きます。既存のセーブで既に「○○27」のような名前になっているライバル競走馬も、読み込み時に本名へ付け替えます(幼駒の仮名の仕組みは従来通りです)'],
  ['0.122.0','発走の種類を増やしました。まれに「ゲートで立ち上がり」(大きく出遅れ)、「ゲートで怯えて出遅れ」(精神力が低い馬・ゲート練習が少ない馬に起きやすい)、「掛かり気味の発走」(出は速いが終盤に響き、差し・追込の馬ほど不利)が起きます。あわせてレース実況を細かくし、スタート直後の隊列(ハナに立った馬・2番手・自分の馬の位置)、向正面のペース、中間地点での前後の馬、3コーナー、先頭交代、残り100mまで、最初から最後まで実況が続くようにしました'],
  ['0.121.7','偉業欄(偉業タブ・知名度タブ)を開いたときに、メディアのタブが横一列に並んでしまう問題を直しました。他のタブと同じ並び(3つずつ2段)になります'],
