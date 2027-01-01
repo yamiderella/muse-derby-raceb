@@ -842,11 +842,11 @@ function rivalWeek(newYear){
    const oi=I(0,S.rivals.length-1),owner=S.rivals[oi],stud=owner.studs[I(0,Math.max(0,owner.studs.length-1))];if(!stud)return;
    const fee=oi==i?0:Math.max(100,Math.min(800,Math.round(stud.price/50)));
    if(rv.funds<fee)return;rv.funds-=fee;rv.weekDelta-=fee;owner.funds+=fee;owner.weekDelta+=fee;
-   const f={id:i+'-f'+S.y+'-'+rv.foals.length,n:PRE[i]+WD[I(0,14)]+(S.y%100),sex:Math.random()<.5?'牡':'牝',age:0,born:S.y+1,surf:'芝',kind:'race',par:`父${stud.n}・母${mare.n}`};
+   const f={id:i+'-f'+S.y+'-'+rv.foals.length,n:PRE[i]+WD[I(0,14)],sex:Math.random()<.5?'牡':'牝',age:0,born:S.y+1,surf:'芝',kind:'race',par:`父${stud.n}・母${mare.n}`};
    STAT.forEach(([k])=>f[k]=clampStat((mare[k]+stud[k])/2+R(-10,8)));fixHorse(f);rv.foals.push(f);
    rivalLog(rv,`${mare.n}に${stud.n}を種付け${fee?` -${yen(fee)}`:''}`)});
   if(Math.random()<.025&&rv.horses.length<18){ 
-   const x=fixHorse({id:i+'-b'+absWeek(),n:PRE[i]+WD[I(0,14)]+(S.y%100),sex:Math.random()<.5?'牡':'牝',age:2,surf:Math.random()<.25?'ダ':'芝',kind:'race',...rivalStats(PRE[i]+absWeek(),45+I(0,25),'芝')});
+   const x=fixHorse({id:i+'-b'+absWeek(),n:PRE[i]+WD[I(0,14)],sex:Math.random()<.5?'牡':'牝',age:2,surf:Math.random()<.25?'ダ':'芝',kind:'race',...rivalStats(PRE[i]+absWeek(),45+I(0,25),'芝')});
    if(rv.funds>x.price*4&&!rv.horses.some(h=>h.n==x.n)){rv.funds-=x.price;rv.weekDelta-=x.price;rv.horses.push(x);rivalLog(rv,`${x.n}(2歳)を購入 -${yen(x.price)}`)}}
   if(Math.random()<.025&&rv.horses.length>11){ 
    const x=[...rv.horses].sort((a,b)=>(avg9(a)-a.age*2)-(avg9(b)-b.age*2))[0];if(x)sellHorse(rv,rv.horses,x,'売却')}
@@ -1045,7 +1045,7 @@ function rivalTargets(funds){const oku=funds/10000;return{
  stud:oku>=140?5:oku>=110?4:oku>=70?3:oku>=30?2:1,
  mare:oku>=100?10:oku>=70?8:oku>=40?6:oku>=20?4:2}}
 function genRivalHorse(rv,i,kind){const names={stud:['キング','ロード','クラウン','エンペラー','ソブリン'],mare:['クイーン','レディ','ミューズ','プリンセス','エンプレス','ローズ','リリー','パール','ジュエル','ヴィーナス'],race:WD};
- const pool=names[kind],n=PRE[i]+pool[I(0,pool.length-1)]+(kind=='race'?S.y%100:'');
+ const pool=names[kind],n=PRE[i]+pool[I(0,pool.length-1)];
  const age=kind=='race'?2:4+I(0,10);
  const x=fixHorse({id:i+'-'+kind+'-'+absWeek()+'-'+I(0,9999),n,sex:kind=='mare'?'牝':kind=='stud'?'牡':(Math.random()<0.45?'牝':'牡'),age,surf:'芝',kind,...rivalStats(n+i+absWeek(),kind=='race'?48+I(0,25):74+I(0,18),'芝')});
  x.bym=curYM()-age*12-I(0,11);x.byd=I(1,28);x.age=ageY(x);return x}
@@ -1180,7 +1180,7 @@ rivalWeek=(newYear)=>{
    const oi=I(0,S.rivals.length-1),owner=S.rivals[oi],stud=owner.studs[I(0,Math.max(0,owner.studs.length-1))];if(!stud)return;
    const fee=oi==i?0:Math.max(100,Math.min(800,Math.round(stud.price/50)));
    if(rv.funds<fee)return;rv.funds-=fee;rv.weekDelta-=fee;owner.funds+=fee;owner.weekDelta+=fee;
-   const f={id:i+'-f'+S.y+'-'+I(0,9999),n:PRE[i]+WD[I(0,14)]+(S.y%100),sex:Math.random()<.5?'牡':'牝',age:0,surf:'芝',kind:'foal',par:`父${stud.n}・母${mare.n}`};
+   const f={id:i+'-f'+S.y+'-'+I(0,9999),n:PRE[i]+WD[I(0,14)],sex:Math.random()<.5?'牡':'牝',age:0,surf:'芝',kind:'foal',par:`父${stud.n}・母${mare.n}`};
    STAT.forEach(([k])=>f[k]=clampStat((mare[k]+stud[k])/2+R(-10,8)));fixHorse(f);
    mare.pregDue=curYM()+11;mare.pregFoal=f;rivalLog(rv,`${mare.n}に${stud.n}を種付け${fee?` -${yen(fee)}`:''}`)});
   if(Math.random()<.35){
@@ -2279,7 +2279,7 @@ rivalTargets=funds=>isLocal()?rivalTargetsLocal(funds):rivalTargetsPrevV6(funds)
 function genLocalHorse(i,kind,power){
  const names={stud:['キング','ロード','クラウン','エンペラー'],mare:['クイーン','レディ','ミューズ','プリンセス','ローズ'],
   race:WD};
- const pool=names[kind],n=LOCAL_PREFIX[i%LOCAL_PREFIX.length]+pool[I(0,pool.length-1)]+(kind=='race'?S.y%100:'');
+ const pool=names[kind],n=LOCAL_PREFIX[i%LOCAL_PREFIX.length]+pool[I(0,pool.length-1)];
  const age=kind=='race'?2+I(0,5):4+I(0,10);
  const x=fixHorse({id:'L'+i+'-'+kind+'-'+absWeek()+'-'+I(0,99999),n,sex:kind=='mare'?'牝':kind=='stud'?'牡':(Math.random()<0.45?'牝':'牡'),age,
   surf:'ダ',kind,...rivalStats(n+i+absWeek(),power||(kind=='race'?40+I(0,24):68+I(0,16)),'ダ')});
@@ -13901,10 +13901,49 @@ function migrateFinance1214(){
    moved=true})});
  f.entries=f.entries.filter(e=>Math.abs(e.amt||0)>0.000001);
  return moved}
+function migrateYearSuffix1221(){
+ if(!S||!S.me||S.yrSuffix1221)return false;
+ S.yrSuffix1221=1;
+ let used=null;try{used=globalUsedKeys56()}catch(e){return false}
+ const prefixes=[];
+ try{(PRE||[]).forEach(p=>prefixes.push(p))}catch(e){}
+ try{(LOCAL_PREFIX||[]).forEach(p=>prefixes.push(p))}catch(e){}
+ const wd=(typeof WD!=='undefined'?WD:[]);
+ const matchPrefix=n=>{
+  if(!n||!/\d{2}$/.test(n))return null;
+  const core=n.slice(0,-2);
+  for(const p of prefixes){
+   if(p&&core.length>p.length&&core.startsWith(p)
+    &&wd.includes(core.slice(p.length)))return p}
+  return null};
+ const targets=[];
+ try{
+  packModesV12().forEach(mode=>{
+   (packField(mode,'rivals')||[]).forEach(rv=>{
+    (rv.horses||[]).forEach(h=>targets.push(h));
+    (rv.foals||[]).forEach(h=>{if(h&&h.kind=='race')targets.push(h)})})});
+ }catch(e){
+  (S.rivals||[]).forEach(rv=>{
+   (rv.horses||[]).forEach(h=>targets.push(h));
+   (rv.foals||[]).forEach(h=>{if(h&&h.kind=='race')targets.push(h)})})}
+ const renames=[];
+ targets.forEach(h=>{
+  if(!h||!h.n)return;
+  const p=matchPrefix(h.n);
+  if(!p)return;
+  try{used.delete(nameKey56(h.n))}catch(e){}
+  const nn=genName56(used,h.sex,p);
+  const old=renameHorse56(h,nn);
+  renames.push({h,old,new:nn,entry:null,group:[h]})});
+ if(renames.length){
+  try{updateNameRefs56(renames,new Set(horseEntries56().map(e=>e.h)))}catch(e){}
+  return true}
+ return false}
 const drawPrevV28=draw;
 draw=()=>{
  if(migrateFinance28())save();
  if(migrateFinance1214())save();
+ if(migrateYearSuffix1221())save();
  drawPrevV28();
  postDraw28()};
 
@@ -44307,7 +44346,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.122.0';
+const VERSION_V141='0.122.1';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -46829,8 +46868,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.122.0';
+const VERSION_V143='0.122.1';
 const CHANGELOG_V143=[
+ ['0.122.1','ライバルの競走馬の名前に付いていた年の数字(例: ○○27)をやめました。補充で生まれるライバル競走馬は、重複しない本名が付きます。既存のセーブで既に「○○27」のような名前になっているライバル競走馬も、読み込み時に本名へ付け替えます(幼駒の仮名の仕組みは従来通りです)'],
  ['0.122.0','発走の種類を増やしました。まれに「ゲートで立ち上がり」(大きく出遅れ)、「ゲートで怯えて出遅れ」(精神力が低い馬・ゲート練習が少ない馬に起きやすい)、「掛かり気味の発走」(出は速いが終盤に響き、差し・追込の馬ほど不利)が起きます。あわせてレース実況を細かくし、スタート直後の隊列(ハナに立った馬・2番手・自分の馬の位置)、向正面のペース、中間地点での前後の馬、3コーナー、先頭交代、残り100mまで、最初から最後まで実況が続くようにしました'],
  ['0.121.7','偉業欄(偉業タブ・知名度タブ)を開いたときに、メディアのタブが横一列に並んでしまう問題を直しました。他のタブと同じ並び(3つずつ2段)になります'],
  ['0.121.6','説明文の表記を現在の仕様に合わせました。レア特性の旧名(新星★・大物◆・怪馬！？)が残っていた配合画面の確率目安・出生時のお知らせ・天井の案内・用語辞典・配合辞典を、現在の名前(若星・大器・異端児とその段階名)に統一しました。あわせて、ファン投票の出走馬の決まり方(残りの枠は収得賞金順)、配合辞典の配合評価(S/A/B/C/D・⭐︎)・インブリード・クロスの説明、関係性「因縁」の最上位(永遠の宿敵)の説明を実際の仕様に合わせて直しました。数値やルールそのものは変わりません'],
