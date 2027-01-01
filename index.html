@@ -1545,7 +1545,7 @@ function promoteClV4(cl,r){cl=cl||0;if(!r)return cl;
  if(r.kind=='OP'||r.kind=='L')return(r.b==2||(r.a==3&&r.b==3))?Math.max(cl,2):4;
  return 4}
 window.promoteClV4=promoteClV4;
-const CLS_ORDER={'新馬':0,'未勝利':1,'条件':2,OP:3,L:4,'重賞':5};
+const CLS_ORDER={'新馬':0,'未勝利':1,'条件':2,OP:3,L:4,'特別':3,'準重賞':4,'重賞':5};
 options=h=>{if(!h)return[];
  const l=[...programFor(S.m,S.w),...RACES.filter(r=>r.m==S.m&&r.w==S.w)].filter(r=>eligible(h,r));
  return l.sort((a,b)=>(CLS_ORDER[a.cls]-CLS_ORDER[b.cls])||(a.s==b.s?0:a.s=='芝'?-1:1)||(b.p-a.p))};
@@ -1559,6 +1559,8 @@ entries=(h,r,base)=>{
   if(ay<2||ay>8)return;if(r.f&&x.sex!='牝')return;if(r.a&&ay<r.a)return;if(r.b&&ay>r.b)return;
   pool.push({rv:i,x})}));
  const classOk=c=>{const x=c.x,cl=rivalCl(x);
+  if(r.subStep&&isLocal()){const st=localStep125({...x,cl});
+   if(st==0)return r.subStep==1&&ageY(x)>=4;return st<=r.subStep}
   if(r.kind=='新馬')return(x.run||0)==0;
   if(r.kind=='未勝利')return(x.win||0)==0;
   if(r.clsNum==1)return cl==1||(cl==0&&ageY(x)>=4);
@@ -1593,7 +1595,7 @@ settle=(r,list)=>{if(r.id){S.ranProg=S.ranProg||{};S.ranProg[r.id]=absWeek()}
 const actPrevV4=act;
 act=(a,i,j)=>{
  if(a=='next'&&S.me&&!S.death&&!S.ended){ensureRivals();
-  programFor(S.m,S.w).filter(r=>(r.kind=='OP'||r.kind=='L')&&(!S.ranProg||S.ranProg[r.id]!=absWeek()))
+  programFor(S.m,S.w).filter(r=>(r.kind=='OP'||r.kind=='L'||r.kind=='特別'||r.kind=='準重賞')&&(!S.ranProg||S.ranProg[r.id]!=absWeek()))
    .forEach(r=>{const field=entries({sex:r.f?'牝':'牡',cl:4},r,r.base).slice(1);
     field.forEach(x=>x.q=avg9(x)+R(-6,6));field.sort((x,y)=>y.q-x.q);
     settle(r,field.map(x=>x.n))})}
@@ -2018,8 +2020,8 @@ function calendarHtmlV5(){const m=month||S.m,venues=VEN[m-1];
  if(calCls!='all')races=races.filter(r=>r.cls==calCls);
  if(calSurf!='all')races=races.filter(r=>r.s==calSurf);
  const cell=(w,col)=>{const wr=races.filter(r=>r.w==w&&(col==0?r.c==venues[0]:r.c!=venues[0]));
-  const major=wr.filter(r=>['重賞','OP','L'].includes(r.cls));
-  const others=wr.filter(r=>!['重賞','OP','L'].includes(r.cls));
+  const major=wr.filter(r=>['重賞','OP','L','特別','準重賞'].includes(r.cls));
+  const others=wr.filter(r=>!['重賞','OP','L','特別','準重賞'].includes(r.cls));
   const cnt={};others.forEach(r=>cnt[r.cls]=(cnt[r.cls]||0)+1);
   const vs=[...new Set(wr.map(r=>r.c))];
   return`<div class="${m==S.m&&w==S.w?'now':''} ${w==selWeek&&!calSelRace?'sel':''}">
@@ -2535,6 +2537,13 @@ function familySecHtml(){
 
 const LOCAL_PRIZE={'新馬':180,'未勝利':120,'C級':150,'B級':200,'A級':300};
 const LOCAL_BASE={'新馬':35,'未勝利':38,'C級':42,'B級':47,'A級':52,OP:55,L:57};
+function localStep125(h){const cl=h.cl||0;if(cl<=0)return 0;const e=h.earn||0;
+ if(cl==1)return e>=1200?3:e>=500?2:1;
+ if(cl==2)return e>=2600?6:e>=1600?5:4;
+ if(cl==3)return e>=4000?8:7;
+ return 9}
+const LOCAL_STEP_LBL125=['未勝利','C3','C2','C1','B3','B2','B1','A2','A1','オープン'];
+const LOCAL_SUBS125=[['C級',1,'C3',1,40,130],['C級',1,'C2',2,42,150],['C級',1,'C1',3,44,175],['B級',2,'B3',4,45,180],['B級',2,'B2',5,47,200],['B級',2,'B1',6,49,230],['A級',3,'A2',7,51,270],['A級',3,'A1',8,54,330]];
 const LOCAL_OP_NAMES=['春風特別','若草特別','青空特別','夕凪特別','秋空特別','冬空特別','星空特別','朝風特別'];
 const LOCAL_L_NAMES=['春光賞','若葉賞','青嵐賞','夏至賞','秋風賞','冬茜賞','星屑賞','朝凪賞'];
 const LOCAL_PROG={};
@@ -2553,9 +2562,7 @@ function localProgramFor(m,w){
   if(m<=6)classes.push({kind:'未勝利',a:3,b:3});
   else if(m<=9)classes.push({kind:'未勝利',a:vi?2:3,b:vi?2:3});
   else classes.push({kind:'未勝利',a:2,b:2});
-  classes.push({kind:'C級',a:m>=7?2:3,b:9,clsNum:1});
-  classes.push({kind:'B級',a:3,b:9,clsNum:2});
-  classes.push({kind:'A級',a:3,b:9,clsNum:3});
+  LOCAL_SUBS125.forEach(([kind,cn,sub,step,sb,sp])=>classes.push({kind,a:kind=='C級'?(m>=7?2:3):3,b:9,clsNum:cn,sub,subStep:step,base:sb,p:sp}));
   classes.forEach((cl,ci)=>{
    const hasTurf=(DIST[c]['芝']||[]).length>0;
    const s=hasTurf&&((w+ci)%3==0)?'芝':'ダ';
@@ -2563,15 +2570,16 @@ function localProgramFor(m,w){
    const f=(cl.kind=='未勝利'||cl.kind=='C級')&&(m+w+vi+ci)%6==0?1:0;
    const r={c,s,d,a:cl.a,b:cl.b,f,g:'',kind:cl.kind,
     cls:cl.kind=='新馬'?'新馬':cl.kind=='未勝利'?'未勝利':'条件',clsNum:cl.clsNum||0,
-    p:LOCAL_PRIZE[cl.kind],base:LOCAL_BASE[cl.kind]};
-   r.n=`${c} ${ageLabel(r)}${f?'牝馬':''}${cl.kind} ${s=='ダ'?'ダート':'芝'}${d}m`;push(r)})});
+    p:cl.p!=null?cl.p:LOCAL_PRIZE[cl.kind],base:cl.base!=null?cl.base:LOCAL_BASE[cl.kind]};
+   if(cl.sub){r.sub=cl.sub;r.subStep=cl.subStep}
+   r.n=`${c} ${ageLabel(r)}${f?'牝馬':''}${cl.sub||cl.kind} ${s=='ダ'?'ダート':'芝'}${d}m`;push(r)})});
  const opc=VEN[m-1][w%2];
- push({n:LOCAL_OP_NAMES[(m+w)%LOCAL_OP_NAMES.length],c:opc,s:'ダ',
-  d:localDistPick(opc,'ダ',1200,2000,`${m}-${w}-OP`),a:m>=6?3:4,b:9,f:0,g:'OP',kind:'OP',cls:'OP',
+  push({n:LOCAL_OP_NAMES[(m+w)%LOCAL_OP_NAMES.length],c:opc,s:'ダ',
+  d:localDistPick(opc,'ダ',1200,2000,`${m}-${w}-OP`),a:m>=6?3:4,b:9,f:0,g:'OP',kind:'特別',cls:'特別',
   clsNum:0,p:550,base:LOCAL_BASE.OP});
  if(w%2==0){const lc=VEN[m-1][(w+1)%2];
   push({n:LOCAL_L_NAMES[(m+w)%LOCAL_L_NAMES.length],c:lc,s:'ダ',
-   d:localDistPick(lc,'ダ',1400,2100,`${m}-${w}-L`),a:3,b:9,f:(m+w)%4==0?1:0,g:'L',kind:'L',cls:'L',
+   d:localDistPick(lc,'ダ',1400,2100,`${m}-${w}-L`),a:3,b:9,f:(m+w)%4==0?1:0,g:'L',kind:'準重賞',cls:'準重賞',
    clsNum:0,p:800,base:LOCAL_BASE.L})}
  LOCAL_PROG[key]=out;return out}
 const programForPrevV6=programFor;
@@ -2596,23 +2604,27 @@ eligible=(h,r)=>{if(!isLocal())return eligiblePrevV6(h,r);
  const cl=h.cl||0;
  if(r.kind=='新馬')return(h.run||0)==0&&cl==0;
  if(r.kind=='未勝利')return(h.win||0)==0&&cl==0;
+ if(r.subStep){const st=localStep125(h);
+  if(st==0)return r.subStep==1&&(age>=4||(age==3&&S.m>=10));
+  return st<=r.subStep}
  if(r.clsNum==1)return cl==1||(cl==0&&(age>=4||(age==3&&S.m>=10)));
  if(r.clsNum==2)return cl==2;
  if(r.clsNum==3)return cl==3;
- if(r.kind=='OP'||r.kind=='L')return(r.b==2||(r.a==3&&r.b==3))?cl>=1:cl>=4;
+ if(r.kind=='特別'||r.kind=='準重賞')return(r.b==2||(r.a==3&&r.b==3))?cl>=1:cl>=4;
  return cl>=(r.gradeLabel=='交流重賞'?4:3)};
 const reqTextPrevV6=reqText;
 reqText=r=>{if(!isLocal())return reqTextPrevV6(r);
  if(r.kind=='新馬')return'未出走馬のみ';
  if(r.kind=='未勝利')return'未勝利馬のみ';
+ if(r.subStep)return`${r.kind} ${r.sub}(収得賞金による組分け・格上挑戦可)`;
  if(r.clsNum)return`${r.kind}(勝利数${r.clsNum}の馬${r.clsNum==1?'・編入した未勝利馬も可':''})`;
- if(r.kind=='OP'||r.kind=='L')return(r.b==2||(r.a==3&&r.b==3))?'若駒の1勝馬以上':'A級勝ち以上(オープン)';
+ if(r.kind=='特別'||r.kind=='準重賞')return(r.b==2||(r.a==3&&r.b==3))?'若駒の1勝馬以上':'A級勝ち以上';
  return r.gradeLabel=='交流重賞'?'A級勝ち以上(オープン)':'A級以上の馬'};
 const promotePrevV6=promoteClV4;
 promoteClV4=(cl,r)=>promotePrevV6(cl,r);
 window.promoteClV4=promoteClV4;
 const raceBadgePrevV6=raceBadge;
-raceBadge=r=>isLocal()?(r.kind=='重賞'?r.gradeLabel:r.kind):raceBadgePrevV6(r);
+raceBadge=r=>isLocal()?(r.kind=='重賞'?r.gradeLabel:(r.sub||r.kind)):raceBadgePrevV6(r);
 const courseKindPrevV6=courseKind;
 courseKind=r=>isLocal()?(r.s=='ダ'?'ダート':''):courseKindPrevV6(r);
 options=h=>{if(!h||h.pasture)return[];
@@ -2637,8 +2649,8 @@ function calendarHtmlV6(){
  if(calCls!='all')races=races.filter(r=>r.cls==calCls);
  if(calSurf!='all')races=races.filter(r=>r.s==calSurf);
  const cell=(w,col)=>{const wr=races.filter(r=>r.w==w&&(col==0?r.c==venues[0]:r.c!=venues[0]));
-  const major=wr.filter(r=>['重賞','OP','L'].includes(r.cls));
-  const others=wr.filter(r=>!['重賞','OP','L'].includes(r.cls));
+  const major=wr.filter(r=>['重賞','OP','L','特別','準重賞'].includes(r.cls));
+  const others=wr.filter(r=>!['重賞','OP','L','特別','準重賞'].includes(r.cls));
   const cnt={};others.forEach(r=>cnt[r.kind]=(cnt[r.kind]||0)+1);
   const vs=[...new Set(wr.map(r=>r.c))];
   return`<div class="${m==S.m&&w==S.w?'now':''} ${w==selWeek&&!calSelRace?'sel':''}">
@@ -2656,7 +2668,7 @@ function calendarHtmlV6(){
      +wr.filter(r=>r.c==c).map(r=>`<button class="o racebtn" onclick="calRaceSel('${r.id}')"><b>${r.n}</b> ${raceBadge(r)}<small>${r.s=='ダ'?'ダート':'芝'}${r.d}m・${ageLabel(r)}${r.f?'牝馬限定':''}・1着${yen(r.p)}</small></button>`).join('')).join('')
     ||'<small>条件に合うレースはありません。</small>')}
  const clsOpts=isLocal()
-  ?[['all','全クラス'],['新馬','新馬'],['未勝利','未勝利'],['条件','条件戦(C級/B級/A級)'],['OP','OP'],['L','L'],['重賞','重賞・交流重賞']]
+  ?[['all','全クラス'],['新馬','新馬'],['未勝利','未勝利'],['条件','条件戦(C級/B級/A級)'],['特別','特別'],['準重賞','準重賞'],['重賞','重賞・交流重賞']]
   :[['all','全クラス'],['新馬','新馬'],['未勝利','未勝利'],['条件','条件戦'],['OP','OP'],['L','L'],['重賞','重賞']];
  return`<h2>日程(${modeLabel()})</h2><div class="r" style="justify-content:space-between"><button class="o" onclick="month=${(m+10)%12+1};calSelRace=null;draw()">◀</button><b>${m}月(${venues.join('・')})</b><button class="o" onclick="month=${m%12+1};calSelRace=null;draw()">▶</button></div>
  <div class="calrow">
@@ -2816,7 +2828,7 @@ function settleWeekRaces(){
   const field=entries({sex:r.f?'牝':'牡',cl:4},r,r.base).slice(1);
   field.forEach(x=>x.q=avg9(x)+R(-6,6));field.sort((x,y)=>y.q-x.q);
   settle(r,field.map(x=>x.n))});
- programFor(S.m,S.w).filter(r=>(r.kind=='OP'||r.kind=='L')&&(!S.ranProg||S.ranProg[r.id]!=absWeek()))
+ programFor(S.m,S.w).filter(r=>(r.kind=='OP'||r.kind=='L'||r.kind=='特別'||r.kind=='準重賞')&&(!S.ranProg||S.ranProg[r.id]!=absWeek()))
   .forEach(r=>{const field=entries({sex:r.f?'牝':'牡',cl:4},r,r.base).slice(1);
    field.forEach(x=>x.q=avg9(x)+R(-6,6));field.sort((x,y)=>y.q-x.q);
    settle(r,field.map(x=>x.n))})}
@@ -5024,7 +5036,7 @@ function buildRaceCardV11(ownHorse,r){
   return e});
  const card={key,mode:S.mode||'central',week:absWeek(),
   race:{id:r.id||null,n:r.n,c:r.c,s:r.s,d:r.d,g:r.g||'',kind:r.kind||'',p:r.p,
-   m:r.m,w:r.w,f:r.f||0,gradeLabel:r.gradeLabel||''},
+   m:r.m,w:r.w,f:r.f||0,gradeLabel:r.gradeLabel||'',sub:r.sub||'',subStep:r.subStep||0},
   field,ownKey:ownHorse?(ownHorse.id||ownHorse.n+'|'+ownHorse.bym):null,
   doneRace:0,createdWeek:absWeek()};
  computeOddsV11(card);
@@ -6703,7 +6715,7 @@ function racePopUpdateV12(h,rank,r){
  if(!h)return;
  ensurePopV12(h);
  const gradeBonus=r&&['G1','G2','G3'].includes(r.g)?(r.g=='G1'?5:r.g=='G2'?3.6:2.5)
-  :r&&(r.kind=='OP'||r.kind=='L'||r.gradeLabel)?1.8:0.8;
+  :r&&(r.kind=='OP'||r.kind=='L'||r.kind=='特別'||r.kind=='準重賞'||r.gradeLabel)?1.8:0.8;
  let d=0;
  if(rank==1)d=gradeBonus+1;
  else if(rank==2)d=gradeBonus*.35;
@@ -8154,10 +8166,13 @@ function eligibleAt14(h,r,aw){
  const cl=h.cl||0;
  if(r.kind=='新馬')return(h.run||0)==0&&cl==0;
  if(r.kind=='未勝利')return(h.win||0)==0&&cl==0;
+ if(r.subStep){const st=localStep125(h);
+  if(st==0)return r.subStep==1&&ageAt>=4;
+  return st<=r.subStep}
  if(r.clsNum==1)return cl==1||(cl==0&&ageAt>=4);
  if(r.clsNum==2)return cl==2;
  if(r.clsNum==3)return cl==3;
- if(r.kind=='OP'||r.kind=='L')return(r.b==2||(r.a==3&&r.b==3))?cl>=1:cl>=4;
+ if(r.kind=='OP'||r.kind=='L'||r.kind=='特別'||r.kind=='準重賞')return(r.b==2||(r.a==3&&r.b==3))?cl>=1:cl>=4;
  if(r.kind=='重賞'||r.g)return cl>=(r.g=='G1'?2:1);
  if(r.clsNum)return cl>=r.clsNum;
  return true}
@@ -8223,12 +8238,12 @@ window.applyRotation14=()=>{
    return eligibleAt14(h,r,aw)});
   if(!cands.length)continue;
   cands.sort((a,b)=>{
-   const score=r=>(r.g?1000:0)+(r.kind=='OP'||r.kind=='L'?500:0)+(r.p||0)
+   const score=r=>(r.g?1000:0)+(r.kind=='OP'||r.kind=='L'||r.kind=='特別'||r.kind=='準重賞'?500:0)+(r.p||0)
     -(rot.major?0:(r.g?400:0))
     -Math.abs(r.d-(h.surf==r.s?prefDist(h):1600))/10;
    return score(b)-score(a)});
   const pick=cands[0];
-  const isMajor=pick.g||pick.kind=='OP'||pick.kind=='L';
+  const isMajor=pick.g||pick.kind=='OP'||pick.kind=='L'||pick.kind=='特別'||pick.kind=='準重賞';
   if(added>0&&aw-last<(isMajor?5:4))continue;
   addReg14(h,pick,aw,'rotation',rotId);
   last=aw;added++}
@@ -8299,7 +8314,7 @@ function calendarHtml14(){
   
  let races=allRacesForMonth(m);
  const clsOpts=isLocal()
-  ?[['all','全クラス'],['新馬','新馬'],['未勝利','未勝利'],['条件','条件戦(C級/B級/A級)'],['OP','OP'],['L','L'],['重賞','重賞・交流重賞']]
+  ?[['all','全クラス'],['新馬','新馬'],['未勝利','未勝利'],['条件','条件戦(C級/B級/A級)'],['特別','特別'],['準重賞','準重賞'],['重賞','重賞・交流重賞']]
   :[['all','全クラス'],['新馬','新馬'],['未勝利','未勝利'],['条件','条件戦'],['OP','OP'],['L','L'],['重賞','重賞']];
  const filtered=races.filter(r=>
   (calCls=='all'||r.cls==calCls)&&(calSurf=='all'||r.s==calSurf));
@@ -8313,8 +8328,8 @@ function calendarHtml14(){
  const cols=`64px repeat(${venueList.length},minmax(190px,1fr))`;
  const cell=(w,c)=>{
   const wr=filtered.filter(r=>r.w==w&&r.c==c);
-  const major=wr.filter(r=>['重賞','OP','L'].includes(r.cls));
-  const others=wr.filter(r=>!['重賞','OP','L'].includes(r.cls));
+  const major=wr.filter(r=>['重賞','OP','L','特別','準重賞'].includes(r.cls));
+  const others=wr.filter(r=>!['重賞','OP','L','特別','準重賞'].includes(r.cls));
   const cnt={};others.forEach(r=>cnt[r.kind]=(cnt[r.kind]||0)+1);
   const year=m<S.m?S.y+1:S.y;
   const regCount=wr.reduce((a,r)=>a+regsForRace14(r,year).length,0);
@@ -9335,7 +9350,7 @@ calendarHtml14=()=>{
  if(!racesAll.length||!venueList.length)
   return head+'<div class="c">今月はレースはありません</div>';
  const clsOpts=isLocal()
-  ?[['all','全クラス'],['新馬','新馬'],['未勝利','未勝利'],['条件','条件戦(C級/B級/A級)'],['OP','OP'],['L','L'],['重賞','重賞・交流重賞']]
+  ?[['all','全クラス'],['新馬','新馬'],['未勝利','未勝利'],['条件','条件戦(C級/B級/A級)'],['特別','特別'],['準重賞','準重賞'],['重賞','重賞・交流重賞']]
   :[['all','全クラス'],['新馬','新馬'],['未勝利','未勝利'],['条件','条件戦'],['OP','OP'],['L','L'],['重賞','重賞']];
  const filtered=racesAll.filter(r=>
   (calCls=='all'||r.cls==calCls)&&(calSurf=='all'||r.s==calSurf));
@@ -9347,8 +9362,8 @@ calendarHtml14=()=>{
  const cell=(w,c)=>{
   const wr=filtered.filter(r=>r.w==w&&r.c==c);
   if(!wr.length)return'<small>—</small>';
-  const major=wr.filter(r=>['重賞','OP','L'].includes(r.cls));
-  const others=wr.filter(r=>!['重賞','OP','L'].includes(r.cls));
+  const major=wr.filter(r=>['重賞','OP','L','特別','準重賞'].includes(r.cls));
+  const others=wr.filter(r=>!['重賞','OP','L','特別','準重賞'].includes(r.cls));
   const cnt={};others.forEach(r=>cnt[r.kind]=(cnt[r.kind]||0)+1);
   const regCount=wr.reduce((a,r)=>a+regsForRace14(r,year).length,0);
   return major.map(r=>`<button class="o majorBtn" onclick="calRaceSel('${r.id}')">${raceBadge(r)} ${esc(r.n)}<br>${r.s=='ダ'?'ダート':'芝'}${r.d}m</button>`).join('')
@@ -9752,12 +9767,12 @@ function planRotation16(h,rot){
    return eligibleAt14(h,r,aw)});
   if(!cands.length)continue;
   cands.sort((a,b)=>{
-   const score=r=>(r.g?1000:0)+(r.kind=='OP'||r.kind=='L'?500:0)+(r.p||0)
+   const score=r=>(r.g?1000:0)+(r.kind=='OP'||r.kind=='L'||r.kind=='特別'||r.kind=='準重賞'?500:0)+(r.p||0)
     -(rot.major?0:(r.g?400:0))
     -Math.abs(r.d-(h.surf==r.s?prefDist(h):1600))/10;
    return score(b)-score(a)});
   const pick=cands[0];
-  const isMajor=pick.g||pick.kind=='OP'||pick.kind=='L';
+  const isMajor=pick.g||pick.kind=='OP'||pick.kind=='L'||pick.kind=='特別'||pick.kind=='準重賞';
   if(plan.length>0&&aw-last<(isMajor?5:4))continue;
   plan.push({aw,r:pick});
   last=aw}
@@ -20613,7 +20628,7 @@ const GLOSSARY46=[
  ['レース・クラス',[
   ['新馬','まだレースに出走したことのない馬が出るレース。デビュー戦です。'],
   ['未勝利','まだ1勝もしていない馬のクラス。新馬戦で勝てなかった馬がここで初勝利を目指します。'],
-  ['1勝クラス〜3勝クラス','勝利数による条件クラス。勝つごとに上のクラスへ上がり、相手も賞金も強くなります。地方競馬ではC級・B級・A級に当たります。'],
+  ['1勝クラス〜3勝クラス','勝利数による条件クラス。勝つごとに上のクラスへ上がり、相手も賞金も強くなります。地方競馬ではC級・B級・A級に当たり、各級は収得賞金でC3〜C1・B3〜B1・A2〜A1に組分けされます(上の組へは挑戦できます)。地方の上位戦は特別・準重賞・重賞です。'],
   ['OP(オープン)','クラス条件のないレース。3勝クラスを勝った馬などが集まる、重賞手前の水準です。'],
   ['L(リステッド)','OPと重賞の間に位置する格付け。重賞に準じる扱いで、賞金もOPより高めです。'],
   ['G1・G2・G3','重賞の格付け。G1が最高峰で、G2、G3の順に続きます。勝つと繁殖馬としての評価や人気度が大きく上がります。'],
@@ -25088,12 +25103,14 @@ function condText54(r,mode){
  let base;
  if(r.kind=='新馬')base='未出走馬のみ';
  else if(r.kind=='未勝利')base='未勝利馬のみ';
+ else if(r.subStep)
+  base=`${r.kind} ${r.sub}(収得賞金による組分け・格上挑戦可)`;
  else if(r.clsNum)
   base=`${r.kind}(勝利数${r.clsNum}の馬`
    +(r.clsNum==1?'・編入した未勝利馬も可':'')+')';
- else if(r.kind=='OP'||r.kind=='L')
+ else if(r.kind=='OP'||r.kind=='L'||r.kind=='特別'||r.kind=='準重賞')
   base=(r.b==2||(r.a==3&&r.b==3))?'1勝馬以上'
-   :mode=='local'?'A級勝ち以上(オープン)'
+   :mode=='local'?(r.kind=='特別'||r.kind=='準重賞'?'A級勝ち以上':'A級勝ち以上(オープン)')
    :'3勝クラス勝ち以上(オープン)';
  else if(mode=='local')
   base=r.gradeLabel=='交流重賞'
@@ -44471,7 +44488,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.124.1';
+const VERSION_V141='0.125.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -44649,6 +44666,8 @@ else if(r.kind=='2勝クラス'){off=.6;win=70}
 else if(r.kind=='3勝クラス'){off=.3;win=76}
 else if(r.kind=='OP'){off=.1;win=local?67:79}
 else if(r.kind=='L'){off=.1;win=local?69:81}
+else if(r.kind=='特別'){off=.1;win=67}
+else if(r.kind=='準重賞'){off=.1;win=69}
 else if(r.kind=='C級'){off=1.6;win=54}
 else if(r.kind=='B級'){off=1.2;win=59}
 else if(r.kind=='A級'){off=.8;win=64}
@@ -47024,8 +47043,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.124.1';
+const VERSION_V143='0.125.0';
 const CHANGELOG_V143=[
+ ['0.125.0','地方競馬のクラスを現実に近づけました。各級を収得賞金で組分け(C3〜C1・B3〜B1・A2〜A1)し、上の組への格上挑戦も可能に。地方のOPは「特別」、Lは「準重賞」に改称しました(中央のOP・Lはそのまま)。レース名・番組・出走条件に細分化した組が表示されます'],
  ['0.124.1','セリ欄の幼駒と繁殖牝馬のカードに評価額を表示しました。セール上場馬は基準価格の横、常時即決はカード情報欄、牧場から直接購入は提示価格の横に評価額が出ます(地方向けは地方の相場に合わせた評価額)。あわせて牧場タブの自牧場の幼駒にも評価額を表示しました'],
  ['0.124.0','セリのおすすめ評価の基準を馬の種類ごとに分けました。競走馬は即戦力と戦績が中心で、若い馬はピーク時の能力の見込み(成長タイプと伸びしろから計算)も評価に加わります。幼駒は将来性が中心で、ピーク時の能力目安・血統(因子)・特性を重く見ます。繁殖牝馬・種牡馬は産駒成績と血統が中心で、産駒実績がまだない若い馬は血統面の魅力で評価します。評価タブには競走馬・幼駒にピーク時の能力目安と成長タイプが表示されます。今は能力が低くても将来性の高い馬が、きちんと高く評価されるようになりました'],
  ['0.123.0','レース中のアクシデントを追加しました。故障の発生確率・重さの内訳は従来通りですが、中度の故障(手術)以上はレース中に発生するようになり、その馬は減速して競走中止になります(実況と順位欄に表示され、着順は繰り上がります)。予後不良もレース中の発生として表示されます。軽度の故障は従来通り完走後に判明します。また斜行・降着を追加しました: 上位でゴールした馬が僅差の後続馬を妨害したと判定された場合、審議の末にその馬が被害馬の後ろへ降着し、着順・賞金・馬券は降着後の順位で確定します'],
