@@ -44617,8 +44617,9 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.127.1';
+const VERSION_V141='0.127.2';
 const CHANGELOG_V141=[
+{v:'0.127.2',items:['「出走へ」「出走」ボタンを押しても何も起きないことがある問題を直しました。出走できない理由（行動済み・疲労・放牧・故障・病気・未登録・出走条件など）がある場合は必ずメッセージで知らせるようにし、処理中にエラーが起きても無言で止まらないようにしました','中央の個人オーナー7牧場（藤沢晋・金本真人HD・松元好隆・林田祥来・里美治郎・野田みづほ・小田原有一）の初期オーナー名が牧場名と合っていなかった問題を直しました。既存のセーブでも、成績記録や年齢はそのままに名前と性別を合わせます','個人オーナーは世代交代しても苗字が変わらないようにしました。既存セーブの全オーナーにも苗字情報を補います']},
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
 ...CHANGELOG_V140];
@@ -47172,8 +47173,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.127.1';
+const VERSION_V143='0.127.2';
 const CHANGELOG_V143=[
+ ['0.127.2','不具合修正です。①「出走へ」「出走」ボタンを押しても何も起きないことがある問題を直しました。出走できない理由（今週行動済み・疲労・放牧・故障・病気・未登録・出走条件を満たしていない等）がある場合は必ずメッセージで知らせるようにし、出走処理の途中でエラーが起きても無言で止まらないようにしました。レースの計算・抽選・出走条件の数値は変えていません。②中央の個人オーナー7牧場（藤沢晋・金本真人HD・松元好隆・林田祥来・里美治郎・野田みづほ・小田原有一）の初期オーナーが牧場名と無関係な名前になっていた問題を直しました。初期オーナーは牧場名に合わせた名前（藤沢 晋／金本 真人／松元 好隆／林田 祥来／里美 治郎／野田 みづほ／小田原 有一）になり、既存のセーブでも成績記録・年齢・引退年齢はそのままに名前と性別だけを合わせます。③個人オーナーは世代交代しても苗字が変わらないようにしました。オーナーごとに苗字の情報を持つようにし、後継者は必ず同じ苗字で生まれます。既存セーブの全オーナーにも苗字情報を補完します。'],
  ['0.127.1','馬券売上の規模を現実に合わせて修正しました。1レースの売上は通常のG1で200億円前後、年末の歳末記念で500億円前後が目安になります(現実の最高記録は1996年の有馬記念の約875億円)'],
  ['0.127.0','馬券を現実のパリミュチュエル方式にしました。各レースに観客数と馬券売上(会場分とネット分)があり、全員の購入を集めたプールからオッズを計算します。人気の高い馬ほど票が集まってオッズが下がります。払戻は購入時ではなくレース確定時点の最終オッズ(確定オッズ)で計算されるようになりました'],
  ['0.126.0','オッズと人気の計算を、実際のレースの着順計算(スコアをタイム換算し、運の幅を加えて競う方式)と同じ仕組みで求めた勝率に合わせました。これまではスコアから単純に確率化していたため、実力差が小さいレースでは人気ほどの差が実際には付かず、1番人気が過大評価気味でした。今後は表示されるオッズが実際の勝率に近い数字になります。人気度の補正によるオッズの歪みも無くしました'],
@@ -47560,5 +47562,213 @@ const drawPrevSave121=draw;
 draw=function(){
  try{return drawPrevSave121.apply(this,arguments)}
  finally{ensureSaveInfo121()}};
+</script>
+<script>
+/* ==== v0.127.2 ====
+ 1) 出走ボタン無言失敗の根絶: 最外側で結果を監視し、画面もログも
+    レースカードも何も変わらなかった場合は理由を診断して必ず表示する。
+    処理中の例外も握りつぶさずメッセージにする。数値・条件は不変。
+ 2) 中央の個人オーナー7牧場の初期オーナーを牧場名に合わせる(E117/E126流儀)。
+    既存セーブは名前・性別だけ合わせ、birthY・retireAge・rec109は保持。
+    後継フラグ(succ109)がある場合は名前を戻さない。
+ 3) オーナーに surname109 を持たせ、後継者は必ず同じ苗字にする。
+    completeYearEnd の差し替えでも surname109 と personal109 を引き継ぐ。 */
+const OWNER_E1272={
+ '藤沢晋':{name:'藤沢 晋',sex:'男',surname:'藤沢',age:52},
+ '金本真人HD':{name:'金本 真人',sex:'男',surname:'金本',age:50},
+ '松元好隆':{name:'松元 好隆',sex:'男',surname:'松元',age:55},
+ '林田祥来':{name:'林田 祥来',sex:'男',surname:'林田',age:47},
+ '里美治郎':{name:'里美 治郎',sex:'男',surname:'里美',age:58},
+ '野田みづほ':{name:'野田 みづほ',sex:'女',surname:'野田',age:44},
+ '小田原有一':{name:'小田原 有一',sex:'男',surname:'小田原',age:49}};
+function fixedOwnerE1272(name){
+ const o=OWNER_E1272[name];if(!o)return null;
+ return {name:o.name,sex:o.sex,
+  birthY:(typeof S!=='undefined'&&S&&S.y?S.y:2027)-o.age,
+  retireAge:76+((o.name.length*7)%10),rec109:null,
+  surname109:o.surname,personal109:true}}
+function surnameOf1272(o,farmName){
+ if(!o)return'';
+ if(o.surname109)return o.surname109;
+ const sp=String(o.name||'').split(/[\s　]+/).filter(Boolean);
+ if(sp.length>=2)return sp[0];
+ if(farmName&&OWNER_E1272[farmName])return OWNER_E1272[farmName].surname;
+ if(sp.length==1)return sp[0];
+ return''}
+function migrateOwnersE1272(){
+ if(typeof S==='undefined'||!S||!S.me)return;
+ [S,S.alt].forEach(pk=>{
+  if(!pk||!Array.isArray(pk.rivals))return;
+  pk.rivals.forEach(rv=>{
+   if(!rv)return;
+   const fix=OWNER_E1272[rv.name];
+   if(fix){
+    if(!rv.owner109)rv.owner109=fixedOwnerE1272(rv.name);
+    else{
+     if(!rv.owner109.succ109&&!rv.owner109.isSuccessor109){
+      rv.owner109.name=fix.name;rv.owner109.sex=fix.sex}
+     rv.owner109.surname109=fix.surname;
+     rv.owner109.personal109=true}}
+   else if(rv.owner109&&!rv.owner109.surname109){
+    const sn=surnameOf1272(rv.owner109,rv.name);
+    if(sn)rv.owner109.surname109=sn}})})}
+try{migrateOwnersE1272()}catch(e){}
+const drawPrev1272=draw;
+draw=function(){
+ try{migrateOwnersE1272()}catch(e){}
+ return drawPrev1272.apply(this,arguments)};
+const genOwnerPrev1272=genOwner109;
+genOwner109=function(){
+ const o=genOwnerPrev1272.apply(this,arguments);
+ if(o&&!o.surname109){
+  const sp=String(o.name||'').split(/[\s　]+/).filter(Boolean);
+  if(sp.length)o.surname109=sp[0]}
+ return o};
+genSuccessor109=function(o){
+ const sex=Math.random()<0.45?'女':'男';
+ let farmName='';
+ try{['central','local'].forEach(md=>{
+  const pk=packOf31(md);
+  (pk&&pk.rivals||[]).forEach(rv=>{
+   if(rv&&rv.owner109===o)farmName=rv.name})})}catch(e){}
+ let sur=(o&&o.surname109)?o.surname109:'';
+ if(!sur&&o){
+  const sp=String(o.name||'').split(/[\s　]+/).filter(Boolean);
+  if(sp.length>=2)sur=sp[0]}
+ if(!sur&&farmName&&OWNER_E1272[farmName])
+  sur=OWNER_E1272[farmName].surname;
+ if(!sur&&o){
+  const sp=String(o.name||'').split(/[\s　]+/).filter(Boolean);
+  if(sp.length)sur=sp[sp.length-1]}
+ let given='';
+ try{const pool=sex=='女'?GIVEN_F_V12:GIVEN_M_V12;
+  given=pool[Math.floor(Math.random()*pool.length)]}catch(e){}
+ if(!given)given=sex=='女'?'花':'健';
+ const age=25+Math.floor(Math.random()*21);
+ return {name:(sur?sur+' ':'')+given,sex,age,
+  birthY:(S.y+1)-age,retireAge:74+Math.floor(Math.random()*15),
+  surname109:sur||'',
+  personal109:!!((o&&o.personal109)||(farmName&&OWNER_E1272[farmName])),
+  succ109:true}};
+const completeYearEndPrev1272=window.completeYearEnd;
+window.completeYearEnd=function(){
+ const ye=(typeof S!=='undefined'&&S)?S.yearEnd:null;
+ const changes=(ye&&ye.ownerChanges109)||[];
+ const patch=[];
+ try{changes.forEach(ch=>{
+  const pk=packOf31(ch.mode);
+  const rv=pk&&pk.rivals&&pk.rivals[ch.rv];
+  const old=rv&&rv.owner109;
+  patch.push({mode:ch.mode,idx:ch.rv,
+   surname109:(ch.succ&&ch.succ.surname109)
+    ||(old?surnameOf1272(old,rv&&rv.name):''),
+   personal109:!!((old&&old.personal109)
+    ||(rv&&OWNER_E1272[rv.name])
+    ||(ch.succ&&ch.succ.personal109))})})}catch(e){}
+ const r=completeYearEndPrev1272.apply(this,arguments);
+ try{patch.forEach(p=>{
+  const pk=packOf31(p.mode);
+  const rv=pk&&pk.rivals&&pk.rivals[p.idx];
+  if(rv&&rv.owner109){
+   if(p.surname109)rv.owner109.surname109=p.surname109;
+   rv.owner109.personal109=p.personal109;
+   rv.owner109.succ109=true}})}catch(e){}
+ return r};
+function entrySig1272(){
+ let html='';
+ try{const app=document.getElementById('app');
+  html=app?app.innerHTML:''}catch(e){}
+ let cards=0;
+ try{cards=(typeof S!=='undefined'&&S&&S.raceCards)
+  ?Object.keys(S.raceCards).length:0}catch(e){}
+ let log='';
+ try{log=(typeof S!=='undefined'&&S&&S.log)?S.log.join('\n'):''}catch(e){}
+ let wk='';
+ try{wk=(typeof absWeek=='function')?absWeek():''}catch(e){}
+ return [html.length,html.slice(0,60),html.slice(-60),
+  cards,log,wk,(typeof tab!=='undefined'?tab:'')].join('|')}
+function diagnoseEntry1272(h,r){
+ try{
+  if(!h)return '対象の馬が見つかりませんでした';
+  if(!r)return '対象のレースが見つかりませんでした';
+  const wk=absWeek();
+  if(r.m!=null&&r.w!=null&&(r.m!=S.m||r.w!=S.w))
+   return `${h.n}の対象レース（${r.n}）は今週の開催ではありません`;
+  if(h.racedWeek==wk)return `${h.n}は今週すでに出走済みです`;
+  const key=(typeof raceKeyV11=='function')?raceKeyV11(r):null;
+  const ex=key&&S.raceCards&&S.raceCards[key];
+  if(ex&&ex.week==wk&&ex.field&&ex.field.some(
+   e=>e.own&&e.ownKey==(h.id||h.n+'|'+h.bym)))return null;
+  if(h.done)
+   return `${h.n}は今週すでに行動済み（調教・休養など）のため出走できません`;
+  if((h.ft||0)>80)
+   return `${h.n}は疲労が強いため出走できません（疲労${h.ft}）。休養や放牧で疲労を回復してください`;
+  if(h.pasture)return `${h.n}は放牧中のため出走できません`;
+  if(typeof injured14=='function'&&injured14(h))
+   return `${h.n}は故障中のため出走できません`;
+  if(typeof sick85=='function'&&sick85(h))
+   return `${h.n}は病気中のため出走できません`;
+  if(h.list79)return `${h.n}はセール出品中のため出走できません`;
+  if(typeof regForHorseWeek14=='function'){
+   const reg=regForHorseWeek14(h.id,wk);
+   if(!reg||reg.raceId!=r.id)
+    return `${h.n}は${r.n}に登録されていません。登録はレースの前週までです`}
+  if(typeof eligible=='function'&&!eligible(h,r)){
+   let cond='';
+   try{cond=(typeof condText54=='function')
+    ?condText54(r,S.mode||'central'):''}catch(e){}
+   return `${h.n}は${r.n}の出走条件を満たしていないため出走できません${cond?'（'+cond+'）':''}`}
+  return `${h.n}は${r.n}に出走できませんでした。馬の状態（疲労・故障・放牧など）と出走登録を確認してください`;
+ }catch(e){
+  return '出走できませんでした。馬の状態と出走登録を確認してください'}}
+const enterRacePrev1272=window.enterRaceV4;
+window.enterRaceV4=function(i,id){
+ const before=entrySig1272();
+ let ret;
+ try{ret=enterRacePrev1272.apply(this,arguments)}
+ catch(e){
+  try{say('出走処理でエラーが発生しました（'
+   +((e&&e.message)||e)+'）。もう一度お試しください')}catch(_){}
+  try{save()}catch(_){}
+  try{draw()}catch(_){}
+  return ret}
+ if(entrySig1272()===before){
+  try{
+   const h=(typeof S!=='undefined'&&S&&S.hs)?S.hs[i]:null;
+   const r=(typeof findRace=='function')?findRace(id):null;
+   const msg=diagnoseEntry1272(h,r);
+   if(msg){say(msg);save();draw()}}catch(e){}}
+ return ret};
+const goNextPrev1272=window.goNextRace23;
+window.goNextRace23=function(){
+ const before=entrySig1272();
+ let ret;
+ try{ret=goNextPrev1272.apply(this,arguments)}
+ catch(e){
+  try{say('出走処理でエラーが発生しました（'
+   +((e&&e.message)||e)+'）。もう一度お試しください')}catch(_){}
+  try{save()}catch(_){}
+  try{draw()}catch(_){}
+  return ret}
+ if(entrySig1272()===before){
+  try{
+   let msg='';
+   if(typeof S!=='undefined'&&S&&S.yearEnd)
+    msg='年末処理の途中です。年末処理を完了してから出走してください';
+   else{
+    const pend=(typeof pendingOwnRaces23=='function')
+     ?pendingOwnRaces23():[];
+    if(!pend.length)msg='今週出走予定の馬はいませんでした';
+    else{
+     const p=pend[0];
+     if(p.mode!=(S.mode||'central'))
+      msg=`${p.horse?p.horse.n:''}の出走へ進めませんでした（${p.mode=='local'?'地方':'中央'}のレースです）。馬の状態と出走登録を確認してください`;
+     else{
+      const r=(typeof findRace=='function')
+       ?findRace(p.reg.raceId):null;
+      msg=diagnoseEntry1272(p.horse,
+       r||{n:p.reg.raceName||'対象レース',m:S.m,w:S.w})}}}
+   if(msg){say(msg);save();draw()}}catch(e){}}
+ return ret};
 </script>
 </body></html>
