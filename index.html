@@ -15761,18 +15761,24 @@ scheduledHtml23=()=>{
     :'出走予定';
    const src=g.source=='auto'?'スタッフ判断で事前登録'
     :g.source=='rotation'?'ローテーション登録':'手動登録';
-   rows.push({mode,g,horse,r,done,blocked,status,src})})});
+   let hardReason=null;
+   try{if(horse&&r&&!done
+    &&typeof eligReason1273=='function'){
+    const spec=eligReason1273(horse,r,mode);
+    if(spec)hardReason=spec.clause}}catch(e){}
+   rows.push({mode,g,horse,r,done,blocked,status,src,hardReason})})});
  ensureMode31(activeMode);
  if(!rows.length)
   h+='<div class="c"><small>今週出走予定の馬はいません。日程タブの出走登録から、来週以降のレースへ事前に登録してください。自動出走がONなら、スタッフが来週分の登録を自動で行います。</small></div>';
  else h+='<div class="schedScroll23">'
   +rows.sort((a,b)=>(a.g.raceName||'').localeCompare(b.g.raceName||'','ja'))
-   .map(({mode,g,r,done,blocked,status,src})=>`<div class="c"><b>${esc(g.horseName)}</b>
+   .map(({mode,g,r,done,blocked,status,src,hardReason})=>`<div class="c"><b>${esc(g.horseName)}</b>
     <small><span class="modeTag31">${mode=='local'?'地方':'中央'}</span> ${esc(g.raceName)}${r?`(${esc(r.c)} ${r.s}${r.d}m)`:''}<br>
     騎手: ${esc(g.jkName||'自動')}・${src}・${status}</small>
+    ${hardReason?`<small class="entryAlertLine1273">${esc(g.horseName)}は${esc(g.raceName)}に出走できません（${esc(hardReason)}）</small>`:''}
     <div class="r">${done
      ?`<button onclick="showResult31('${mode}','${g.raceId}','${g.horseId}')">もう一度レースを見る</button>`
-     :`<button ${blocked?'disabled':''} onclick="enterRace31('${mode}','${g.horseId}','${g.raceId}')">出走へ</button>`}</div></div>`).join('')
+     :`<button ${blocked?'disabled':''} onclick="enterRace31('${mode}','${g.horseId}','${g.raceId}')">出走へ</button>${hardReason?`<button class="o" onclick="cancelRegMode1273('${mode}','${g.id}')">登録を取り消す</button>`:''}`}</div></div>`).join('')
   +'</div>';
  return h};
 
@@ -44617,7 +44623,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.127.2';
+const VERSION_V141='0.127.3';
 const CHANGELOG_V141=[
 {v:'0.127.2',items:['「出走へ」「出走」ボタンを押しても何も起きないことがある問題を直しました。出走できない理由（行動済み・疲労・放牧・故障・病気・未登録・出走条件など）がある場合は必ずメッセージで知らせるようにし、処理中にエラーが起きても無言で止まらないようにしました','中央の個人オーナー7牧場（藤沢晋・金本真人HD・松元好隆・林田祥来・里美治郎・野田みづほ・小田原有一）の初期オーナー名が牧場名と合っていなかった問題を直しました。既存のセーブでも、成績記録や年齢はそのままに名前と性別を合わせます','個人オーナーは世代交代しても苗字が変わらないようにしました。既存セーブの全オーナーにも苗字情報を補います']},
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
@@ -47173,7 +47179,7 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.127.2';
+const VERSION_V143='0.127.3';
 const CHANGELOG_V143=[
  ['0.127.2','不具合修正です。①「出走へ」「出走」ボタンを押しても何も起きないことがある問題を直しました。出走できない理由（今週行動済み・疲労・放牧・故障・病気・未登録・出走条件を満たしていない等）がある場合は必ずメッセージで知らせるようにし、出走処理の途中でエラーが起きても無言で止まらないようにしました。レースの計算・抽選・出走条件の数値は変えていません。②中央の個人オーナー7牧場（藤沢晋・金本真人HD・松元好隆・林田祥来・里美治郎・野田みづほ・小田原有一）の初期オーナーが牧場名と無関係な名前になっていた問題を直しました。初期オーナーは牧場名に合わせた名前（藤沢 晋／金本 真人／松元 好隆／林田 祥来／里美 治郎／野田 みづほ／小田原 有一）になり、既存のセーブでも成績記録・年齢・引退年齢はそのままに名前と性別だけを合わせます。③個人オーナーは世代交代しても苗字が変わらないようにしました。オーナーごとに苗字の情報を持つようにし、後継者は必ず同じ苗字で生まれます。既存セーブの全オーナーにも苗字情報を補完します。'],
  ['0.127.1','馬券売上の規模を現実に合わせて修正しました。1レースの売上は通常のG1で200億円前後、年末の歳末記念で500億円前後が目安になります(現実の最高記録は1996年の有馬記念の約875億円)'],
@@ -47690,7 +47696,11 @@ function entrySig1272(){
 function diagnoseEntry1272(h,r){
  try{
   if(!h)return '対象の馬が見つかりませんでした';
-  if(!r)return '対象のレースが見つかりませんでした';
+  if(!r){let rn='';
+   try{const reg=(typeof regForHorseWeek14=='function')
+    ?regForHorseWeek14(h.id,absWeek()):null;
+    if(reg)rn=reg.raceName||''}catch(e){}
+   return `${h.n}の対象レース${rn?'（'+rn+'）':''}が見つかりませんでした`}
   const wk=absWeek();
   if(r.m!=null&&r.w!=null&&(r.m!=S.m||r.w!=S.w))
    return `${h.n}の対象レース（${r.n}）は今週の開催ではありません`;
@@ -47714,6 +47724,10 @@ function diagnoseEntry1272(h,r){
    if(!reg||reg.raceId!=r.id)
     return `${h.n}は${r.n}に登録されていません。登録はレースの前週までです`}
   if(typeof eligible=='function'&&!eligible(h,r)){
+   try{const spec=(typeof eligReason1273=='function')
+    ?eligReason1273(h,r,S.mode||'central'):null;
+    if(spec&&spec.clause)
+     return `${h.n}は${r.n}に出走できません（${spec.clause}）`}catch(e){}
    let cond='';
    try{cond=(typeof condText54=='function')
     ?condText54(r,S.mode||'central'):''}catch(e){}
@@ -47727,7 +47741,7 @@ window.enterRaceV4=function(i,id){
  let ret;
  try{ret=enterRacePrev1272.apply(this,arguments)}
  catch(e){
-  try{say('出走処理でエラーが発生しました（'
+  try{entryNotice1273('出走処理でエラーが発生しました（'
    +((e&&e.message)||e)+'）。もう一度お試しください')}catch(_){}
   try{save()}catch(_){}
   try{draw()}catch(_){}
@@ -47737,7 +47751,7 @@ window.enterRaceV4=function(i,id){
    const h=(typeof S!=='undefined'&&S&&S.hs)?S.hs[i]:null;
    const r=(typeof findRace=='function')?findRace(id):null;
    const msg=diagnoseEntry1272(h,r);
-   if(msg){say(msg);save();draw()}}catch(e){}}
+   if(msg){entryNotice1273(msg);save();draw()}}catch(e){}}
  return ret};
 const goNextPrev1272=window.goNextRace23;
 window.goNextRace23=function(){
@@ -47745,7 +47759,7 @@ window.goNextRace23=function(){
  let ret;
  try{ret=goNextPrev1272.apply(this,arguments)}
  catch(e){
-  try{say('出走処理でエラーが発生しました（'
+  try{entryNotice1273('出走処理でエラーが発生しました（'
    +((e&&e.message)||e)+'）。もう一度お試しください')}catch(_){}
   try{save()}catch(_){}
   try{draw()}catch(_){}
@@ -47768,7 +47782,287 @@ window.goNextRace23=function(){
        ?findRace(p.reg.raceId):null;
       msg=diagnoseEntry1272(p.horse,
        r||{n:p.reg.raceName||'対象レース',m:S.m,w:S.w})}}}
-   if(msg){say(msg);save();draw()}}catch(e){}}
+   if(msg){entryNotice1273(msg);save();draw()}}catch(e){}}
  return ret};
 </script>
+<script>
+/* ===== 続き版1273: v0.127.3
+   件A: findRace を接頭辞で解決（相手モードのレースidでも null にしない）
+        + enterRaceV4 で id のモードへ切り替えてから委譲
+   件B: 出走条件を満たさなくなった登録で「出走へ」が詰まらないよう、
+        goNextRace23 で出走できる次の馬へ進む／理由を具体化／
+        概要ボックスに理由＋取消ボタン／週次で自動取消
+   追加指示: 理由は出来事(say)に出さず、概要の基本情報ボックスの上に
+        赤字ボックスで表示（draw のたびに現在状態から再計算＋週番号つき通知） */
+if(!document.getElementById('style1273')){
+ const st1273=document.createElement('style');
+ st1273.id='style1273';
+ st1273.textContent='.entryAlert1273{border:2px solid #c0392b}'
+  +'.entryAlert1273 b{color:#c0392b}'
+  +'.entryAlertLine1273{display:block;color:#c0392b;line-height:1.6}';
+ document.head.appendChild(st1273)}
+window.entryNotice1273=function(text){
+ try{if(!text||typeof S=='undefined'||!S)return;
+  const wk=absWeek();
+  S.entryNotices1273=(S.entryNotices1273||[])
+   .filter(n=>n&&n.aw==wk);
+  if(!S.entryNotices1273.some(n=>n.text==text))
+   S.entryNotices1273.push({aw:wk,text});
+  if(S.entryNotices1273.length>12)
+   S.entryNotices1273.splice(0,S.entryNotices1273.length-12);
+ }catch(e){}};
+function eligReason1273(h,r,mode){
+ if(!h||!r)return null;
+ const active=(typeof S!='undefined'&&S&&S.mode)||'central';
+ const target=mode||active;
+ let switched=false;
+ try{
+  if(target!=active&&typeof ensureMode31=='function'){
+   ensureMode31(target);
+   switched=((S.mode||'central')==target)}
+  if(typeof eligible=='function'&&eligible(h,r))return null;
+  const wk=absWeek();
+  if(h.lastRaceWeek&&wk-h.lastRaceWeek<4)
+   return {clause:`前走から中${wk-h.lastRaceWeek-1}週しか空いていないため出走できません（出走間隔は中3週）`,
+    short:'出走間隔（中3週）が空いていない'};
+  if(r.f&&h.sex!='牝')
+   return {clause:'牝馬限定戦のため出走できません',short:'牝馬限定戦'};
+  let effAge=null;
+  try{effAge=ageY(h);
+   if(h.bym!=null&&S.m<(h.bym%12)+1)effAge+=1}catch(e){}
+  if(effAge!=null&&r.a!=null&&effAge<r.a)
+   return {clause:`年齢条件（${ageLabel(r)}）を満たしていません（現在${effAge}歳）`,
+    short:'年齢条件を満たしていない'};
+  if(target=='local'&&r.subStep
+   &&typeof localStep125=='function'){
+   const st=localStep125(h);
+   const lbl=(typeof LOCAL_STEP_LBL125!='undefined')
+    ?LOCAL_STEP_LBL125[st]:('組'+st);
+   if(st>r.subStep)
+    return {clause:`収得賞金による組分けが${lbl}に上がったため、${r.sub||'この組'}には出走できません`,
+     short:`組分けが${lbl}に上がった`};
+   if(st==0&&r.subStep!=1)
+    return {clause:`未勝利馬のため、${r.sub||'この組'}には出走できません`,
+     short:'未勝利馬のため出走できない組'};
+   if(st==0&&r.subStep==1
+    &&!(effAge>=4||(effAge==3&&S.m>=10)))
+    return {clause:'地方の未勝利馬は4歳以上でないとC級に出走できません',
+     short:'年齢条件を満たしていない'}}
+  if(effAge!=null&&r.b!=null&&r.b<9&&effAge>r.b)
+   return {clause:`年齢条件（${ageLabel(r)}）を満たしていません（現在${effAge}歳）`,
+    short:'年齢条件を満たしていない'};
+  const cl=h.cl||0;
+  const clName=(typeof CL!='undefined'&&CL[cl])||'未勝利';
+  if(r.kind=='新馬'&&(h.run||0)>0)
+   return {clause:'新馬戦は未出走馬限定のため出走できません',
+    short:'新馬戦は未出走馬限定'};
+  if(r.kind=='未勝利'&&((h.win||0)>0||cl>0))
+   return {clause:'未勝利戦は未勝利馬限定のため出走できません',
+    short:'未勝利戦は未勝利馬限定'};
+  if(r.clsNum)
+   return {clause:`クラス条件（${r.clsNum}勝クラス）を満たしていません（現在${clName}）`,
+    short:'クラス条件を満たしていない'};
+  if(r.kind=='OP'||r.kind=='L'||r.kind=='特別'
+   ||r.kind=='準重賞'||r.kind=='重賞'||r.g)
+   return {clause:`クラス条件を満たしていません（現在${clName}）`,
+    short:'クラス条件を満たしていない'};
+  if(effAge!=null&&r.b!=null&&effAge>r.b)
+   return {clause:`年齢条件（${ageLabel(r)}）を満たしていません（現在${effAge}歳）`,
+    short:'年齢条件を満たしていない'};
+  return null;
+ }catch(e){return null}
+ finally{if(switched&&((S.mode||'central')!=active)){
+  try{ensureMode31(active)}catch(e){}}}};
+function entryBlock1273(p){
+ const active=(typeof S!='undefined'&&S&&S.mode)||'central';
+ try{
+  if(p.mode&&p.mode!=active
+   &&typeof ensureMode31=='function')ensureMode31(p.mode);
+  const h=p.horse;
+  if(!h)return '対象の馬が見つかりませんでした';
+  const r=(typeof findRace=='function')?findRace(p.reg.raceId):null;
+  if(!r)return `${h.n}の対象レース（${p.reg.raceName||'登録レース'}）が見つかりませんでした`;
+  const wk=absWeek();
+  if(h.racedWeek==wk)return null;
+  if((h.ft||0)>80)
+   return `${h.n}は疲労が強いため出走できません（疲労${h.ft}）。休養や放牧で疲労を回復してください`;
+  if(h.pasture)return `${h.n}は放牧中のため出走できません`;
+  if(typeof injured14=='function'&&injured14(h))
+   return `${h.n}は故障中のため出走できません`;
+  if(typeof sick85=='function'&&sick85(h))
+   return `${h.n}は病気中のため出走できません`;
+  if(h.list79)return `${h.n}はセール出品中のため出走できません`;
+  if(h.done&&h.trainedWeek!=wk)
+   return `${h.n}は今週すでに行動済みのため出走できません`;
+  const spec=eligReason1273(h,r,p.mode||active);
+  if(spec)return `${h.n}は${r.n}に出走できません（${spec.clause}）`;
+  if(typeof eligible=='function'&&!eligible(h,r))
+   return `${h.n}は${r.n}の出走条件を満たしていないため出走できません`;
+  return null;
+ }catch(e){return null}
+ finally{if(((typeof S!='undefined'&&S&&S.mode)||'central')!=active){
+  try{ensureMode31(active)}catch(e){}}}};
+const findRacePrev1273=findRace;
+findRace=function(id){
+ if(!id||typeof id!='string')return findRacePrev1273(id);
+ try{
+  if(id.startsWith('lg')){
+   const r=(typeof LOCAL_STAKES!='undefined')
+    ?LOCAL_STAKES[+id.slice(2)]:null;
+   if(r)return r}
+  else if(id.startsWith('lp')){
+   const m=id.match(/^lp(\d+)-(\d+)-(\d+)$/);
+   if(m)return localProgramFor(+m[1],+m[2])[+m[3]]||null}
+  else if(id[0]=='g'){
+   const r=(typeof RACES!='undefined')?RACES[+id.slice(1)]:null;
+   if(r)return r}
+  else if(id[0]=='p'){
+   const m=id.match(/^p(\d+)-(\d+)-(\d+)$/);
+   if(m){const pf=(typeof programForPrevV6=='function')
+     ?programForPrevV6:programFor;
+    return pf(+m[1],+m[2])[+m[3]]||null}}
+ }catch(e){}
+ return findRacePrev1273(id)};
+const enterRacePrev1273=window.enterRaceV4;
+window.enterRaceV4=function(i,id){
+ try{
+  if(typeof id=='string'&&typeof S!='undefined'&&S&&S.me){
+   const want=id[0]=='l'?'local':'central';
+   const cur=S.mode||'central';
+   if(want!=cur&&typeof ensureMode31=='function'){
+    const hId=(S.hs&&S.hs[i])?S.hs[i].id:null;
+    if(ensureMode31(want)){
+     const byId=hId!=null
+      ?(S.hs||[]).findIndex(h=>h&&h.id==hId):-1;
+     if(byId>=0)i=byId}}}
+ }catch(e){}
+ return enterRacePrev1273.apply(this,[i,id])};
+const goNextPrev1273=window.goNextRace23;
+window.goNextRace23=function(){
+ try{
+  if(typeof S=='undefined'||!S||!S.me||S.death||S.ended
+   ||S.yearEnd)
+   return goNextPrev1273.apply(this,arguments);
+  const pend=(typeof pendingOwnRaces23=='function')
+   ?pendingOwnRaces23():[];
+  if(!pend.length)return goNextPrev1273.apply(this,arguments);
+  let firstReason=null;
+  for(const p of pend){
+   const reason=entryBlock1273(p);
+   if(!reason){
+    if(p===pend[0])return goNextPrev1273.apply(this,arguments);
+    if(p.mode!=(S.mode||'central')
+     &&typeof ensureMode31=='function')ensureMode31(p.mode);
+    const i=(S.hs||[]).findIndex(h=>h&&h.id==p.reg.horseId);
+    if(i>=0)return enterRaceV4(i,p.reg.raceId);
+    return goNextPrev1273.apply(this,arguments)}
+   if(!firstReason)firstReason=reason}
+  if(firstReason){entryNotice1273(firstReason);save();draw()}
+  return;
+ }catch(e){}
+ return goNextPrev1273.apply(this,arguments)};
+window.cancelRegMode1273=(mode,regId)=>{
+ try{
+  const pk=(typeof packOf31=='function')?packOf31(mode):null;
+  if(pk&&Array.isArray(pk.entriesReg)){
+   const before=pk.entriesReg.length;
+   pk.entriesReg=pk.entriesReg.filter(g=>!g||g.id!=regId);
+   if(pk.entriesReg.length!=before){save();draw();return}}
+ }catch(e){}
+ draw()};
+function pruneInvalidRegs1273(){
+ if(typeof S=='undefined'||!S||!S.me)return;
+ const wk=absWeek();
+ const active=S.mode||'central';
+ const notices=[];
+ ['central','local'].forEach(mode=>{
+  const pk0=(typeof packOf31=='function')?packOf31(mode):null;
+  if(!pk0||!Array.isArray(pk0.entriesReg)||!pk0.entriesReg.length)
+   return;
+  try{
+   if(mode!=active&&typeof ensureMode31=='function')
+    ensureMode31(mode);
+   const pk=(typeof packOf31=='function')?packOf31(mode):null;
+   if(!pk||!Array.isArray(pk.entriesReg))return;
+   let changed=false;
+   const kept=[];
+   pk.entriesReg.forEach(g=>{
+    let drop=false,spec=null;
+    if(g&&g.absWeek==wk){
+     try{
+      const h=(pk.hs||[]).find(x=>x&&x.id==g.horseId);
+      const r=h?(findRace(g.raceId)):null;
+      if(h&&r&&h.racedWeek!=wk){
+       const lot=pk.lottery54
+        &&pk.lottery54[mode+'|'+wk+'|'+g.raceId];
+       const card=pk.raceCards
+        &&pk.raceCards[mode+'|'+wk+'|'+g.raceId];
+       if(!lot&&!(card&&card.week==wk)){
+        spec=eligReason1273(h,r,mode);
+        if(spec)drop=true}}
+     }catch(e){}}
+    if(drop){changed=true;
+     notices.push(`${g.horseName||'馬'}は（${spec.short}）のため、${g.raceName||'登録レース'}への出走登録を取り消しました`)}
+    else kept.push(g)});
+   if(changed)pk.entriesReg=kept;
+  }catch(e){}
+  finally{
+   if(((typeof S!='undefined'&&S&&S.mode)||'central')!=active
+    &&typeof ensureMode31=='function'){
+    try{ensureMode31(active)}catch(e){}}}});
+ if(((typeof S!='undefined'&&S&&S.mode)||'central')!=active
+  &&typeof ensureMode31=='function'){
+  try{ensureMode31(active)}catch(e){}}
+ notices.forEach(t=>entryNotice1273(t))}
+const actPrev1273=act;
+act=function(a,i,j){
+ let wkB1273=null;
+ try{if(a=='next'&&typeof S!='undefined'&&S&&S.me
+   &&!S.death&&!S.ended&&!S.yearEnd&&!(S.ui&&S.ui.title))
+  wkB1273=absWeek()}catch(e){}
+ const r1273=actPrev1273.apply(this,arguments);
+ try{if(a=='next'&&wkB1273!=null&&typeof S!='undefined'&&S
+   &&S.me&&absWeek()!=wkB1273){pruneInvalidRegs1273();save()}
+ }catch(e){}
+ return r1273};
+function entryAlertLines1273(){
+ const lines=[];
+ if(typeof S=='undefined'||!S||!S.me)return lines;
+ const wk=absWeek();
+ (S.entryNotices1273||[]).filter(n=>n&&n.aw==wk)
+  .forEach(n=>{if(!lines.includes(n.text))lines.push(n.text)});
+ try{
+  const pend=(typeof pendingOwnRaces23=='function')
+   ?pendingOwnRaces23():[];
+  pend.forEach(p=>{
+   const reason=entryBlock1273(p);
+   if(reason&&!lines.includes(reason))lines.push(reason)});
+ }catch(e){}
+ return lines}
+function postDraw1273(){
+ try{
+  const app=$('app');
+  if(!app)return;
+  app.querySelectorAll('.entryAlert1273')
+   .forEach(el=>el.remove());
+  if(typeof S=='undefined'||!S||!S.me||S.death||S.ended
+   ||(S.ui&&S.ui.title))return;
+  if(typeof tab=='undefined'||tab!=0)return;
+  const lines=entryAlertLines1273();
+  if(!lines.length)return;
+  const basic=app.querySelector('.basicInfo32');
+  if(!basic)return;
+  const div=document.createElement('div');
+  div.className='c entryAlert1273';
+  div.innerHTML='<b>出走できない登録があります</b>'
+   +lines.map(t=>`<small class="entryAlertLine1273">${esc(t)}</small>`).join('');
+  basic.insertAdjacentElement('beforebegin',div);
+ }catch(e){}}
+const drawPrev1273=draw;
+draw=function(){
+ const r=drawPrev1273.apply(this,arguments);
+ try{postDraw1273()}catch(e){}
+ return r};
+</script>
+
 </body></html>
