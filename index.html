@@ -42586,6 +42586,22 @@ function traitRaceBonus123(h,e,card){
   &&uni.style==(ctx.tactic=='大逃げ'?'逃げ':ctx.tactic))
   bonus+=TRAIT_VAL123[uni.grade]||0;
  return Math.round(bonus*100)/100}
+function simWinP124(e,field){
+ const mu=x=>-(x.score/1.3)*.12;
+ const half=x=>Math.sqrt(Math.pow(2.5*(1.25-((x.mn||50)/200)),2)+0.09);
+ const m0=mu(e),a0=half(e);
+ const others=field.filter(x=>x!==e).map(x=>({m:mu(x),a:half(x)}));
+ const STEPS=160;
+ let acc=0;
+ for(let i=0;i<STEPS;i++){
+  const x=m0-a0+2*a0*(i+0.5)/STEPS;
+  let p=1;
+  for(const o of others){
+   const s=(o.m+o.a-x)/(2*o.a);
+   if(s<=0){p=0;break}
+   if(s<1)p*=s}
+  acc+=p}
+ return acc/STEPS}
 const computeOddsPrev123=computeOddsV11;
 computeOddsV11=card=>{
  const res=computeOddsPrev123(card);
@@ -42599,13 +42615,10 @@ computeOddsV11=card=>{
    e.traitBonus123=b;
    if(b){e.score+=b;changed=true}
   }catch(err){}});
- if(!changed)return res;
- const max=Math.max(...card.field.map(e=>e.score));
- const weights=card.field.map(e=>
-  Math.exp((e.score-max)/ODDS_DIV82)*(e.popFactor||1));
- const total=weights.reduce((a,b)=>a+b,0)||1;
- card.field.forEach((e,i)=>{e._winPraw=weights[i]/total});
- blendWinP82(card.field);
+ card.field.forEach(e=>{
+  const raw=simWinP124(e,card.field);
+  e._winPraw=raw;
+  e.winP=raw*0.97+(1/Math.max(1,card.field.length))*0.03});
  card.field.forEach(e=>{
   e.placeP=placeProbV11(card,e.no);
   e.oddsWin=clampOddsV11(.80/e.winP,999.9);
@@ -44488,7 +44501,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.125.0';
+const VERSION_V141='0.126.0';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -47043,8 +47056,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.125.0';
+const VERSION_V143='0.126.0';
 const CHANGELOG_V143=[
+ ['0.126.0','オッズと人気の計算を、実際のレースの着順計算(スコアをタイム換算し、運の幅を加えて競う方式)と同じ仕組みで求めた勝率に合わせました。これまではスコアから単純に確率化していたため、実力差が小さいレースでは人気ほどの差が実際には付かず、1番人気が過大評価気味でした。今後は表示されるオッズが実際の勝率に近い数字になります。人気度の補正によるオッズの歪みも無くしました'],
  ['0.125.0','地方競馬のクラスを現実に近づけました。各級を収得賞金で組分け(C3〜C1・B3〜B1・A2〜A1)し、上の組への格上挑戦も可能に。地方のOPは「特別」、Lは「準重賞」に改称しました(中央のOP・Lはそのまま)。レース名・番組・出走条件に細分化した組が表示されます'],
  ['0.124.1','セリ欄の幼駒と繁殖牝馬のカードに評価額を表示しました。セール上場馬は基準価格の横、常時即決はカード情報欄、牧場から直接購入は提示価格の横に評価額が出ます(地方向けは地方の相場に合わせた評価額)。あわせて牧場タブの自牧場の幼駒にも評価額を表示しました'],
  ['0.124.0','セリのおすすめ評価の基準を馬の種類ごとに分けました。競走馬は即戦力と戦績が中心で、若い馬はピーク時の能力の見込み(成長タイプと伸びしろから計算)も評価に加わります。幼駒は将来性が中心で、ピーク時の能力目安・血統(因子)・特性を重く見ます。繁殖牝馬・種牡馬は産駒成績と血統が中心で、産駒実績がまだない若い馬は血統面の魅力で評価します。評価タブには競走馬・幼駒にピーク時の能力目安と成長タイプが表示されます。今は能力が低くても将来性の高い馬が、きちんと高く評価されるようになりました'],
