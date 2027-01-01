@@ -6978,7 +6978,7 @@ function postDrawV12(){
     const b=el.querySelector('b');if(!b)return;
     const h=own('foals').find(x=>x.n==b.textContent.trim());
     if(h){const div=document.createElement('div');
-     div.innerHTML=popHtmlV12(h);el.appendChild(div)}})}}
+     div.innerHTML=popHtmlV12(h,`・評価額 ${yen(baseValue(h))}`);el.appendChild(div)}})}}
  if(tab==4){
   const P=S.peopleV12;
   if(P){
@@ -15456,7 +15456,7 @@ function auctionHtml31(){
      const price=Math.round(baseValue(horse)*1.2*factor/10)*10;
      return`<div class="c"><b>${esc(horse.n)}</b> ${horse.sex} ${ageText(horse)}
       <small><span class="modeTag31">${selMode=='local'?'地方向け':'中央向け'}</span> ${saleKindLabel(horse)}・人気度${Math.round(ensurePopV12(horse))}・サイアーライン: ${sireLineOf(horse).name}・ファミリーライン: ${famLineOf(horse).name}<br>
-      提示価格 ${yen(price)}(評価額の約${Math.round(120*factor)}%)</small>${bars(horse)}
+      ${(kind=='foal'||kind=='mare')?`評価額 ${yen(baseValue(horse))}・`:''}提示価格 ${yen(price)}(評価額の約${Math.round(120*factor)}%)</small>${bars(horse)}
       <div class="r"><button ${S.money<price||!capOkMode(selMode,horse.kind)?'disabled':''} onclick="auctionAct31('${selMode}','buyDirect',${selRi},'${kind}',${i})">${yen(price)}で購入する</button></div>
       ${pedBtn('direct31',selMode+':'+selRi+':'+kind+':'+i)}</div>`}).join('')
     ||'<div class="c">購入できる馬はいません。</div>')};
@@ -15513,7 +15513,7 @@ function auctionHtml31(){
    <button class="o" ${!ns.now||horse.sold||S.money<instant?'disabled':''} onclick="auctionAct31('${mode}','instantSale',${x.idx})">${horse.sold?`売却済み(${esc(horse.buyer)})`:yen(instant)+'で即決購入'}</button>`}
   return`<div class="c"><b>${esc(horse.n)}</b> ${horse.sex} ${ageText(horse)}
   <small><span class="modeTag31">${mode=='local'?'地方向け':'中央向け'}</span> ${saleKindLabel(horse)}・${birthText(horse)}・${horse.surf}向き・サイアーライン: ${sireLineOf(horse).name}・ファミリーライン: ${famLineOf(horse).name}${horse.popular?'<br>人気馬のため競り合いが激しくなります':''}<br>
-  基準価格 ${yen(horse.salePrice)}・即決価格 ${yen(instant)}(割高)
+  基準価格 ${yen(horse.salePrice)}${(horse.kind=='foal'||horse.kind=='mare')?`・評価額 ${yen(Math.round(baseValue(horse)*(mode=='local'?0.8:1)/10)*10)}`:''}・即決価格 ${yen(instant)}(割高)
   ${a&&ns.now&&!horse.sold?`<br>オークション現在価格 ${yen(a.cur)}(${a.leader=='you'?'あなたが最高額':a.leader=='npc'?'NPCが最高額':'入札なし'}・入札${a.bids}回)`:''}</small>
   ${bars(horse)}
   <div class="r">${buttons}</div>
@@ -15891,7 +15891,7 @@ function auctionHtml32(){
      const price=Math.round(baseValue(horse)*1.2*factor/10)*10;
      return`<div class="c"><b>${esc(horse.n)}</b> ${horse.sex} ${ageText(horse)}
       <small>${tag} ${saleKindLabel(horse)}・人気度${Math.round(ensurePopV12(horse))}・サイアーライン: ${sireLineOf(horse).name}・ファミリーライン: ${famLineOf(horse).name}<br>
-      提示価格 ${yen(price)}(評価額の約${Math.round(120*factor)}%)</small>${bars(horse)}
+      ${(kind=='foal'||kind=='mare')?`評価額 ${yen(baseValue(horse))}・`:''}提示価格 ${yen(price)}(評価額の約${Math.round(120*factor)}%)</small>${bars(horse)}
       <div class="r"><button ${S.money<price||!capOkMode(mode,horse.kind)?'disabled':''} onclick="auctionAct31('${mode}','buyDirect',${selRi},'${kind}',${i})">${yen(price)}で購入する</button></div>
       ${pedBtn('direct31',mode+':'+selRi+':'+kind+':'+i)}</div>`}).join('')
     ||'<div class="c">購入できる馬はいません。</div>')
@@ -15941,7 +15941,7 @@ function auctionHtml32(){
      <button class="o" ${horse.sold||S.money<instant?'disabled':''} onclick="auctionAct31('${mode}','instantSale',${x.idx})">${horse.sold?`売却済み(${esc(horse.buyer)})`:yen(instant)+'で即決購入'}</button>`}
     return`<div class="c"><b>${esc(horse.n)}</b> ${horse.sex} ${ageText(horse)}
     <small>${tag} ${saleKindLabel(horse)}・${birthText(horse)}・${horse.surf}向き・サイアーライン: ${sireLineOf(horse).name}・ファミリーライン: ${famLineOf(horse).name}${horse.popular?'<br>人気馬のため競り合いが激しくなります':''}<br>
-    基準価格 ${yen(horse.salePrice)}・即決価格 ${yen(instant)}(割高)
+    基準価格 ${yen(horse.salePrice)}${(horse.kind=='foal'||horse.kind=='mare')?`・評価額 ${yen(Math.round(baseValue(horse)*(mode=='local'?0.8:1)/10)*10)}`:''}・即決価格 ${yen(instant)}(割高)
     ${a&&!horse.sold?`<br>オークション現在価格 ${yen(a.cur)}(${a.leader=='you'?'あなたが最高額':a.leader=='npc'?'NPCが最高額':'入札なし'}・入札${a.bids}回)`:''}</small>
     ${bars(horse)}
     <div class="r">${buttons}</div>
@@ -16180,7 +16180,7 @@ function auctionHtml33(){
    return`<div class="alwaysKind33" data-kind="${kind}">
    <h2>${label}(${list.length}頭)</h2>
    <div class="candScroll32">`
-   +ordered.map(({horse,idx})=>`<div class="c"><b>${esc(horse.n)}</b> ${horse.sex} ${ageText(horse)}<small>${tag} ${saleKindLabel(horse)}・${birthText(horse)}・サイアーライン: ${sireLineOf(horse).name}・ファミリーライン: ${famLineOf(horse).name}</small>${bars(horse)}
+   +ordered.map(({horse,idx})=>`<div class="c"><b>${esc(horse.n)}</b> ${horse.sex} ${ageText(horse)}<small>${tag} ${saleKindLabel(horse)}・${birthText(horse)}・サイアーライン: ${sireLineOf(horse).name}・ファミリーライン: ${famLineOf(horse).name}${(horse.kind=='foal'||horse.kind=='mare')?`・評価額 ${yen(Math.round(baseValue(horse)*(mode=='local'?0.8:1)/10)*10)}`:''}</small>${bars(horse)}
     <div class="r"><button ${horse.sold||S.money<horse.alwaysPrice||!capOkMode(mode,horse.kind)?'disabled':''} onclick="auctionAct31('${mode}','buyAlways',${idx})">${horse.sold?'売却済み':yen(horse.alwaysPrice)+'で即決購入'}</button></div>
     ${pedBtn('always31',mode+':'+idx)}</div>`).join('')
    +'</div></div>'}).join('');
@@ -16206,7 +16206,7 @@ function auctionHtml33(){
    +(ordered.map(({horse,i,price})=>{
      return`<div class="c"><b>${esc(horse.n)}</b> ${horse.sex} ${ageText(horse)}
       <small>${tag} ${saleKindLabel(horse)}・人気度${Math.round(ensurePopV12(horse))}・サイアーライン: ${sireLineOf(horse).name}・ファミリーライン: ${famLineOf(horse).name}<br>
-      提示価格 ${yen(price)}(評価額の約${Math.round(120*factor)}%)</small>${bars(horse)}
+      ${(kind=='foal'||kind=='mare')?`評価額 ${yen(baseValue(horse))}・`:''}提示価格 ${yen(price)}(評価額の約${Math.round(120*factor)}%)</small>${bars(horse)}
       <div class="r"><button ${S.money<price||!capOkMode(mode,horse.kind)?'disabled':''} onclick="auctionAct31('${mode}','buyDirect',${selRi},'${kind}',${i})">${yen(price)}で購入する</button></div>
       ${pedBtn('direct31',mode+':'+selRi+':'+kind+':'+i)}</div>`}).join('')
     ||'<div class="c">購入できる馬はいません。</div>')
@@ -16257,7 +16257,7 @@ function auctionHtml33(){
      <button class="o" ${horse.sold||S.money<instant?'disabled':''} onclick="auctionAct31('${mode}','instantSale',${x.idx})">${horse.sold?`売却済み(${esc(horse.buyer)})`:yen(instant)+'で即決購入'}</button>`}
     return`<div class="c"><b>${esc(horse.n)}</b> ${horse.sex} ${ageText(horse)}
     <small>${tag} ${saleKindLabel(horse)}・${birthText(horse)}・${horse.surf}向き・サイアーライン: ${sireLineOf(horse).name}・ファミリーライン: ${famLineOf(horse).name}${horse.popular?'<br>人気馬のため競り合いが激しくなります':''}<br>
-    基準価格 ${yen(horse.salePrice)}・即決価格 ${yen(instant)}(割高)
+    基準価格 ${yen(horse.salePrice)}${(horse.kind=='foal'||horse.kind=='mare')?`・評価額 ${yen(Math.round(baseValue(horse)*(mode=='local'?0.8:1)/10)*10)}`:''}・即決価格 ${yen(instant)}(割高)
     ${a&&!horse.sold?`<br>オークション現在価格 ${yen(a.cur)}(${a.leader=='you'?'あなたが最高額':a.leader=='npc'?'NPCが最高額':'入札なし'}・入札${a.bids}回)`:''}</small>
     ${bars(horse)}
     <div class="r">${buttons}</div>
@@ -16556,7 +16556,7 @@ function auctionHtml34(){
    <h2>${label}(${list.length}頭)</h2>
    <div class="kindSort34" data-sort-kind="${kind}">${sortUI(sortKey34,sortFields33())}</div>
    <div class="candScroll32">`
-   +ordered.map(({horse,idx})=>`<div class="c"><b>${esc(horse.n)}</b> ${horse.sex} ${ageText(horse)}<small>${tag} ${saleKindLabel(horse)}・${birthText(horse)}・サイアーライン: ${sireLineOf(horse).name}・ファミリーライン: ${famLineOf(horse).name}</small>${bars(horse)}
+   +ordered.map(({horse,idx})=>`<div class="c"><b>${esc(horse.n)}</b> ${horse.sex} ${ageText(horse)}<small>${tag} ${saleKindLabel(horse)}・${birthText(horse)}・サイアーライン: ${sireLineOf(horse).name}・ファミリーライン: ${famLineOf(horse).name}${(horse.kind=='foal'||horse.kind=='mare')?`・評価額 ${yen(Math.round(baseValue(horse)*(mode=='local'?0.8:1)/10)*10)}`:''}</small>${bars(horse)}
     <div class="r"><button ${horse.sold||S.money<horse.alwaysPrice||!capOkMode(mode,horse.kind)?'disabled':''} onclick="auctionAct31('${mode}','buyAlways',${idx})">${horse.sold?'売却済み':yen(horse.alwaysPrice)+'で即決購入'}</button></div>
     ${pedBtn('always31',mode+':'+idx)}</div>`).join('')
    +'</div></div>'}).join('');
@@ -16582,7 +16582,7 @@ function auctionHtml34(){
    +(ordered.map(({horse,i,price})=>{
      return`<div class="c"><b>${esc(horse.n)}</b> ${horse.sex} ${ageText(horse)}
       <small>${tag} ${saleKindLabel(horse)}・人気度${Math.round(ensurePopV12(horse))}・サイアーライン: ${sireLineOf(horse).name}・ファミリーライン: ${famLineOf(horse).name}<br>
-      提示価格 ${yen(price)}(評価額の約${Math.round(120*factor)}%)</small>${bars(horse)}
+      ${(kind=='foal'||kind=='mare')?`評価額 ${yen(baseValue(horse))}・`:''}提示価格 ${yen(price)}(評価額の約${Math.round(120*factor)}%)</small>${bars(horse)}
       <div class="r"><button ${S.money<price||!capOkMode(mode,horse.kind)?'disabled':''} onclick="auctionAct31('${mode}','buyDirect',${selRi},'${kind}',${i})">${yen(price)}で購入する</button></div>
       ${pedBtn('direct31',mode+':'+selRi+':'+kind+':'+i)}</div>`}).join('')
     ||'<div class="c">購入できる馬はいません。</div>')
@@ -16632,7 +16632,7 @@ function auctionHtml34(){
      <button class="o" ${horse.sold||S.money<instant?'disabled':''} onclick="auctionAct31('${mode}','instantSale',${x.idx})">${horse.sold?`売却済み(${esc(horse.buyer)})`:yen(instant)+'で即決購入'}</button>`}
     return`<div class="c"><b>${esc(horse.n)}</b> ${horse.sex} ${ageText(horse)}
     <small>${tag} ${saleKindLabel(horse)}・${birthText(horse)}・${horse.surf}向き・サイアーライン: ${sireLineOf(horse).name}・ファミリーライン: ${famLineOf(horse).name}${horse.popular?'<br>人気馬のため競り合いが激しくなります':''}<br>
-    基準価格 ${yen(horse.salePrice)}・即決価格 ${yen(instant)}(割高)
+    基準価格 ${yen(horse.salePrice)}${(horse.kind=='foal'||horse.kind=='mare')?`・評価額 ${yen(Math.round(baseValue(horse)*(mode=='local'?0.8:1)/10)*10)}`:''}・即決価格 ${yen(instant)}(割高)
     ${a&&!horse.sold?`<br>オークション現在価格 ${yen(a.cur)}(${a.leader=='you'?'あなたが最高額':a.leader=='npc'?'NPCが最高額':'入札なし'}・入札${a.bids}回)`:''}</small>
     ${bars(horse)}
     <div class="r">${buttons}</div>
@@ -44471,7 +44471,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.124.0';
+const VERSION_V141='0.124.1';
 const CHANGELOG_V141=[
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
 {v:'0.111.3',items:['新規開始で、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションに「牧場名・主人公名の変更」カードを追加しました。進行中のデータでも牧場名と主人公名を変更できます（空欄にした名前は変更されません）']},
@@ -47024,8 +47024,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.124.0';
+const VERSION_V143='0.124.1';
 const CHANGELOG_V143=[
+ ['0.124.1','セリ欄の幼駒と繁殖牝馬のカードに評価額を表示しました。セール上場馬は基準価格の横、常時即決はカード情報欄、牧場から直接購入は提示価格の横に評価額が出ます(地方向けは地方の相場に合わせた評価額)。あわせて牧場タブの自牧場の幼駒にも評価額を表示しました'],
  ['0.124.0','セリのおすすめ評価の基準を馬の種類ごとに分けました。競走馬は即戦力と戦績が中心で、若い馬はピーク時の能力の見込み(成長タイプと伸びしろから計算)も評価に加わります。幼駒は将来性が中心で、ピーク時の能力目安・血統(因子)・特性を重く見ます。繁殖牝馬・種牡馬は産駒成績と血統が中心で、産駒実績がまだない若い馬は血統面の魅力で評価します。評価タブには競走馬・幼駒にピーク時の能力目安と成長タイプが表示されます。今は能力が低くても将来性の高い馬が、きちんと高く評価されるようになりました'],
  ['0.123.0','レース中のアクシデントを追加しました。故障の発生確率・重さの内訳は従来通りですが、中度の故障(手術)以上はレース中に発生するようになり、その馬は減速して競走中止になります(実況と順位欄に表示され、着順は繰り上がります)。予後不良もレース中の発生として表示されます。軽度の故障は従来通り完走後に判明します。また斜行・降着を追加しました: 上位でゴールした馬が僅差の後続馬を妨害したと判定された場合、審議の末にその馬が被害馬の後ろへ降着し、着順・賞金・馬券は降着後の順位で確定します'],
  ['0.122.1','ライバルの競走馬の名前に付いていた年の数字(例: ○○27)をやめました。補充で生まれるライバル競走馬は、重複しない本名が付きます。既存のセーブで既に「○○27」のような名前になっているライバル競走馬も、読み込み時に本名へ付け替えます(幼駒の仮名の仕組みは従来通りです)'],
