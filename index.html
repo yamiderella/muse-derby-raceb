@@ -2238,6 +2238,16 @@ NEW_LOCAL_E126.forEach(([name,oku,rate])=>{
  if(LOCAL_FUND.length<LOCAL_RIVALS.length)LOCAL_FUND.push(oku);
 });
 ['セツ','シオ','ヤマ','ナン','ホシ','アオ'].forEach(pr=>{if(LOCAL_PREFIX.length<24)LOCAL_PREFIX.push(pr)});
+['ハル','アキ','フユ','ナツ','ツキ','タイ','テン','リュウ','ウミ','ソラ',
+ 'クモ','カゼ','アメ','ユキ','ハナ','タケ','ウメ','マツ','スギ','サクラ',
+ 'モミジ','フジ','アサ','ヒル','ヨル','アカ','クロ','シロ','キン','ギン',
+ 'テツ','イシ','ハヤ','タカ','ワシ','ツル','カメ','ニジ','ホタル','アカリ',
+ 'ヒカリ','カゲ','オト','ウタ','フネ','ハシ','ミチ','オカ','タニ','ヌマ',
+ 'イケ','タキ','シマ','ハマ','ナギ','サワ','ユメ','サチ','フク','トミ',
+ 'ヨシ','マサ','ヒデ','ノブ','シン','レイ','アイ','ミオ','リオ','ナオ',
+ 'チカ','マキ','アヤ','エリ','ノリ','セイ','ラン','リン','レン','シュン',
+ 'カイ','リク','ソウ','ゲン','ジン','ダイ','タダ','マモル','ススム','アタル',
+ 'ヒロ','ユタカ','サダ','キヨ','ナミ','ホマレ'].forEach(pr=>{if(LOCAL_PREFIX.length<120)LOCAL_PREFIX.push(pr)});
 
 let datasetMode='central';
 function applyDataset(mode){
@@ -2279,8 +2289,9 @@ function rivalTargetsLocal(funds){const oku=funds/10000;return{
 const rivalTargetsPrevV6=rivalTargets;
 rivalTargets=funds=>isLocal()?rivalTargetsLocal(funds):rivalTargetsPrevV6(funds);
 function genLocalHorse(i,kind,power){
- const names={stud:['キング','ロード','クラウン','エンペラー'],mare:['クイーン','レディ','ミューズ','プリンセス','ローズ'],
-  race:WD};
+ const names={stud:['キング','ロード','クラウン','エンペラー','バロン','カウント','デューク','プリンス','ロイヤル','マスター','ボス','チャンプ','ヒーロー','レジェンド','タイタン','ジャイアント','コマンダー','キャプテン','エース','ウイナー','サイアー','スタリオン','ブレイヴ','グローリー','ヴィクトル','アトラス','マルス','ソブリン','モナーク','インペリアル','プレジデント','ガバナー','センセイ','ショウグン','タイショウ','ダイミョウ','ブシ','サムライ','ニンジャ','カイザー'],
+  mare:['クイーン','レディ','ミューズ','プリンセス','ローズ','マダム','シンデレラ','オーロラ','ヴィーナス','ダイアナ','セレネ','フローラ','ルナ','ステラ','ベラ','ドンナ','マリア','アンナ','エマ','リリィ','ユリ','ツバキ','ボタン','アヤメ','スミレ','ヒマワリ','コスモス','マリー','ソフィア','エレナ','ジュリエット','セレナ','ミランダ','ヴィオラ','ロザリー','アンジェラ','セシル','ノエル','ミュゼ','サフィール'],
+  race:WD.concat(['ボルト','ストーム','サンダー','ブレイズ','フロスト','ミスト','シャドウ','スパーク','グレイ','オニキス','ルビー','サファイア','トパーズ','パール','オパール','アンバー','ジェット','コメット','メテオ','ハリケーン','サイクロン','タイフーン','モンスーン','ブリザード','ラピッド','スウィフト','ダッシュ','ラッシュ','フラッシュ','スプリント','マラソン','ホライズン','ゼニス','エクリプス','ノクターン','グレイス','ハーモニー','メロディ','リズム','テンポ','ファンファーレ','プレリュード','カデンツァ','アリア','ソナタ','ロンド'])};
  const pool=names[kind],n=LOCAL_PREFIX[i%LOCAL_PREFIX.length]+pool[I(0,pool.length-1)];
  const age=kind=='race'?2+I(0,5):4+I(0,10);
  const x=fixHorse({id:'L'+i+'-'+kind+'-'+absWeek()+'-'+I(0,99999),n,sex:kind=='mare'?'牝':kind=='stud'?'牡':(Math.random()<0.45?'牝':'牡'),age,
@@ -2967,7 +2978,9 @@ function uniqueHorseName(used){
  let i=2;while(used.has(NA[0]+NB[0]+i))i++;const n=NA[0]+NB[0]+i;used.add(n);return n}
 function dedupeHorseNames(list){
  const used=new Set();
- list.forEach(h=>{if(!h||!h.n)return;if(used.has(h.n))h.n=uniqueHorseName(used);else used.add(h.n)});
+ list.forEach(h=>{if(!h||!h.n)return;
+  if(used.has(h.n)){if(!h.sold)h.n=uniqueHorseName(used)}
+  else used.add(h.n)});
  return list}
 let startHorses=null,startPicked=[];
 function genStartHorses(){
@@ -3067,6 +3080,7 @@ function saleHorse(sale,i){
  h.popular=avg9(h)>=sale.q[1]-6?1:0;
  if(h.popular)h.salePrice=Math.round(h.salePrice*1.2/10)*10; // 人気馬は競り合いで価格上昇
  h.sold=0;h.buyer='';
+ h.id='cat-'+sale.id+'-'+i+'-'+I(0,99999999);
  return h}
 function ensureSaleCatalog(){
  const ns=nextSale(),key=`${S.mode}-${ns.year}-${ns.sale.id}`;
@@ -3074,7 +3088,10 @@ function ensureSaleCatalog(){
  if(!S.saleState||S.saleState.key!=key){
   S.saleState={key,saleId:ns.sale.id,year:ns.year,
    items:dedupeHorseNames(Array.from({length:ns.sale.count},(_,i)=>saleHorse(ns.sale,i)))}}
- if(S.saleState&&S.saleState.items)dedupeHorseNames(S.saleState.items);
+ if(S.saleState&&S.saleState.items){
+  S.saleState.items.forEach((h,i)=>{if(h&&!h.id)
+   h.id='cat-'+(S.saleState.saleId||'sale')+'-'+i+'-'+I(0,99999999)});
+  dedupeHorseNames(S.saleState.items)}
  return{...ns,state:S.saleState}}
 function saleKindLabel(h){
  return h.kind=='foal'?'1歳馬(幼駒)':h.kind=='mare'?'繁殖牝馬':h.kind=='stud'?'種牡馬':ageY(h)+'歳競走馬'}
@@ -3475,7 +3492,8 @@ window.finishSale=i=>{const ns=ensureSaleCatalog();if(!ns.now)return;
  const h=ns.state.items[i];if(!h||h.sold)return;const a=ensureAuc(h);
  if(a.leader=='you'){
   ensurePackArr(S.mode,'pendingPay').push({id:'pay-'+absWeek()+'-'+i+'-'+I(0,9999),
-   horse:JSON.parse(JSON.stringify(h)),price:a.cur,deadline:absWeek()+2,saleName:ns.sale.name});
+   horse:JSON.parse(JSON.stringify(h)),price:a.cur,deadline:absWeek()+2,saleName:ns.sale.name,
+   srcId:h.id||null});
   h.sold=1;h.buyer='自牧場(支払い待ち)';
   say(`${h.n}を${yen(a.cur)}で落札しました。支払い待ちリストから入金してください`)}
  else if(a.leader=='npc'){h.sold=1;h.buyer='NPC入札者';a.done=1;
@@ -3518,10 +3536,12 @@ function pendingHtml(){
   <button class="o" onclick="cancelPending(${i})">キャンセル(違約金10%)</button></div></div>`).join('')}
 function ensureAlwaysMarket(){
  const key=(S.mode||'central')+'-'+absWeek();
- if(S.alwaysKey==key&&S.alwaysMarket&&S.alwaysMarket.length)return S.alwaysMarket;
+ if(S.alwaysKey==key&&S.alwaysMarket&&S.alwaysMarket.length){
+  S.alwaysMarket.forEach((h,mi)=>{if(h&&!h.id)h.id='am-'+mi+'-'+I(0,99999999)});
+  return S.alwaysMarket}
  const kinds=['race','race','race','foal','mare','race','foal','mare','stud','race','mare','foal'];
  const used=new Set();
- S.alwaysMarket=kinds.map(kind=>{
+ S.alwaysMarket=kinds.map((kind,mi)=>{
   const age=kind=='foal'?1:kind=='race'?2+I(0,4):5+I(0,9);
   const h=horse(age,I(38,62));fill(h);h.n=uniqueHorseName(used);
   h.kind=kind;h.sex=kind=='mare'?'牝':kind=='stud'?'牡':(Math.random()<.5?'牡':'牝');
@@ -3529,6 +3549,7 @@ function ensureAlwaysMarket(){
   h.bym=curYM()-age*12;h.byd=I(1,28);h.age=age;h.run=kind=='race'?I(0,12):0;
   h.win=Math.min(4,Math.floor(h.run*0.12));h.cl=Math.min(4,h.win);
   h.alwaysPrice=Math.round(baseValue(h)*1.9/10)*10;h.sold=0;
+  h.id='am-'+mi+'-'+I(0,99999999);
   stableOf(h);famLineOf(h);return h});
  S.alwaysKey=key;return S.alwaysMarket}
 window.buyAlways=i=>{const list=ensureAlwaysMarket(),h=list[i];
@@ -8712,8 +8733,20 @@ function postDrawV14(){
    app.querySelectorAll('.c').forEach(el=>{
     const b=el.querySelector('b');if(!b)return;
     const name=b.textContent.trim();
-    const pIdx=pending.findIndex(t=>t.horse.n==name);
-    const item=ns.state.items.find(x=>x.n==name);
+    let item=null,cardIdx=null;
+    [...el.querySelectorAll('button')].forEach(btn=>{
+     if(cardIdx!=null)return;
+     const oc=String(btn.getAttribute('onclick')||'');
+     const m=oc.match(/(?:bidSale|finishSale|instantSale)'?\s*,\s*(\d+)\)/)
+      ||oc.match(/(?:bidSale|finishSale|instantSale)\((\d+)\)/);
+     if(m)cardIdx=+m[1]});
+    if(cardIdx!=null&&ns.state.items[cardIdx])item=ns.state.items[cardIdx];
+    if(!item)item=ns.state.items.find(x=>x.n==name);
+    let pIdx=item&&item.id?pending.findIndex(t=>t.horse&&(t.srcId||t.horse.id)===item.id):-1;
+    if(pIdx<0){
+     const named=pending.map((t,i)=>[t,i])
+      .filter(([t])=>t.horse&&t.horse.n==name&&!t.srcId&&!t.horse.id);
+     if(named.length==1)pIdx=named[0][1]}
     const btns=[...el.querySelectorAll('button')];
     if(pIdx>=0){
      const t=pending[pIdx];
@@ -15962,7 +15995,11 @@ function auctionHtml32(){
     const instant=Math.round(horse.salePrice*1.4/10)*10;
     const inc=a?Math.max(10,Math.round(a.cur*0.05/10)*10):0;
     const pending=ensurePackArr(mode,'pendingPay');
-    const pIdx=pending.findIndex(t=>t.horse.n==horse.n);
+    let pIdx=horse.id?pending.findIndex(t=>t.horse&&(t.srcId||t.horse.id)===horse.id):-1;
+    if(pIdx<0){
+     const named=pending.map((t,i)=>[t,i])
+      .filter(([t])=>t.horse&&t.horse.n==horse.n&&!t.srcId&&!t.horse.id);
+     if(named.length==1)pIdx=named[0][1]}
     let buttons;
     if(pIdx>=0){
      const t=pending[pIdx];
@@ -16278,7 +16315,11 @@ function auctionHtml33(){
     const instant=Math.round(horse.salePrice*1.4/10)*10;
     const inc=a?Math.max(10,Math.round(a.cur*0.05/10)*10):0;
     const pending=ensurePackArr(mode,'pendingPay');
-    const pIdx=pending.findIndex(t=>t.horse.n==horse.n);
+    let pIdx=horse.id?pending.findIndex(t=>t.horse&&(t.srcId||t.horse.id)===horse.id):-1;
+    if(pIdx<0){
+     const named=pending.map((t,i)=>[t,i])
+      .filter(([t])=>t.horse&&t.horse.n==horse.n&&!t.srcId&&!t.horse.id);
+     if(named.length==1)pIdx=named[0][1]}
     let buttons;
     if(pIdx>=0){
      const t=pending[pIdx];
@@ -16653,7 +16694,11 @@ function auctionHtml34(){
     const instant=Math.round(horse.salePrice*1.4/10)*10;
     const inc=a?Math.max(10,Math.round(a.cur*0.05/10)*10):0;
     const pending=ensurePackArr(mode,'pendingPay');
-    const pIdx=pending.findIndex(t=>t.horse.n==horse.n);
+    let pIdx=horse.id?pending.findIndex(t=>t.horse&&(t.srcId||t.horse.id)===horse.id):-1;
+    if(pIdx<0){
+     const named=pending.map((t,i)=>[t,i])
+      .filter(([t])=>t.horse&&t.horse.n==horse.n&&!t.srcId&&!t.horse.id);
+     if(named.length==1)pIdx=named[0][1]}
     let buttons;
     if(pIdx>=0){
      const t=pending[pIdx];
@@ -26818,6 +26863,12 @@ function dedupeAllHorseNames56(){
    const k=nameKey56(e.h.n);
    if(!groups.has(k))groups.set(k,[]);
    groups.get(k).push(e)});
+  const byId=new Map();
+  entries.forEach(e=>{
+   if(e.h.id){if(!byId.has(e.h.id))byId.set(e.h.id,[]);
+    byId.get(e.h.id).push(e)}});
+  const frozen=e=>!!(e.h.sold
+   &&(e.cat=='セール候補'||e.cat=='市場'||e.cat=='常時即決市場'));
   const renames=[];
   groups.forEach((group,key)=>{
    const strictReserved=reserved.strict.has(key)
@@ -26827,14 +26878,19 @@ function dedupeAllHorseNames56(){
     tier56(b,reserved)-tier56(a,reserved)
     ||((birthY56(a.h)??9999)-(birthY56(b.h)??9999))
     ||a.order-b.order);
-    
-
-   const targets=strictReserved?sorted:sorted.slice(1);
+   const targets=(strictReserved?sorted:sorted.slice(1))
+    .filter(e=>!frozen(e));
    targets.forEach(entry=>{
+    if(nameKey56(entry.h.n)!==key)return;
     const newName=genName56(used,entry.h.sex,prefix56(entry));
     const old=renameHorse56(entry.h,newName);
     renames.push({h:entry.h,old,new:newName,entry,
-     group:group.map(e=>e.h)})})});
+     group:group.map(e=>e.h)});
+    if(entry.h.id)(byId.get(entry.h.id)||[]).forEach(e2=>{
+     if(e2.h!==entry.h&&e2.h.n===old){
+      renameHorse56(e2.h,newName);
+      renames.push({h:e2.h,old,new:newName,entry:e2,
+       group:group.map(e=>e.h)})}})})});
   if(renames.length){
    updateNameRefs56(renames,new Set(entries.map(e=>e.h)));
    usedCache56=used;usedCacheAt56=Date.now();
@@ -26859,9 +26915,16 @@ function dedupeListAgainstGlobal56(list){
  if(list===lastDedupeList56&&namesKey===lastDedupeNames56)
   return list;
  const listSet=new Set(list);
- const outside=new Set();
- horseEntries56().forEach(e=>{
-  if(!listSet.has(e.h))outside.add(nameKey56(e.h.n))});
+ const entries=horseEntries56();
+ const outside=new Set(),outsideByKey=new Map(),byId=new Map();
+ entries.forEach(e=>{
+  if(e.h.id){if(!byId.has(e.h.id))byId.set(e.h.id,[]);
+   byId.get(e.h.id).push(e.h)}
+  if(listSet.has(e.h))return;
+  const k=nameKey56(e.h.n);
+  outside.add(k);
+  if(!outsideByKey.has(k))outsideByKey.set(k,[]);
+  outsideByKey.get(k).push(e.h)});
  const reserved=reservedNames56();
  reserved.strict.forEach(k=>outside.add(k));
  reserved.soft.forEach(k=>outside.add(k));
@@ -26869,14 +26932,21 @@ function dedupeListAgainstGlobal56(list){
  list.forEach(h=>{
   if(!h||!h.n)return;
   const k=nameKey56(h.n);
-  if(outside.has(k)){
+  if(h.sold){outside.add(k);return}
+  const clash=(outsideByKey.get(k)||[])
+   .some(o=>!h.id||o.id!==h.id);
+  if(clash||(outside.has(k)&&!outsideByKey.has(k))){
    const newName=genName56(outside,h.sex,null);
    const old=renameHorse56(h,newName);
    renames.push({h,old,new:newName,entry:null,group:[h]});
+   if(h.id)(byId.get(h.id)||[]).forEach(o=>{
+    if(o!==h&&o.n===old){
+     renameHorse56(o,newName);
+     renames.push({h:o,old,new:newName,entry:null,group:[h]})}});
   }else outside.add(k)});
  if(renames.length)
   updateNameRefs56(renames,
-   new Set([...horseEntries56().map(e=>e.h),...list]));
+   new Set([...entries.map(e=>e.h),...list]));
  lastDedupeList56=list;
  lastDedupeNames56=list.map(h=>h&&h.n).join('|');
  return list}
@@ -31730,7 +31800,8 @@ window.finishSale=i=>{
  const a=ensureAuc(h);
  if(a.leader=='you'){
   ensurePackArr(S.mode,'pendingPay').push({id:'pay-'+absWeek()+'-'+i+'-'+I(0,9999),
-   horse:JSON.parse(JSON.stringify(h)),price:a.cur,deadline:absWeek()+2,saleName:ns.sale.name});
+   horse:JSON.parse(JSON.stringify(h)),price:a.cur,deadline:absWeek()+2,saleName:ns.sale.name,
+   srcId:h.id||null});
   h.sold=1;h.buyer='自牧場(支払い待ち)';
   say(`${h.n}を${yen(a.cur)}で落札しました。支払い待ちリストから入金してください`)}
  else if(a.leader=='rival'){
@@ -38486,7 +38557,7 @@ try{if(typeof normalizeRivalFoals53=='function')normalizeRivalFoals53()}catch(e)
 function pushPending110(h,price,saleName,payee){
 ensurePackArr(S.mode,'pendingPay').push({
 id:'pay-'+absWeek()+'-'+Math.floor(Math.random()*1000000),
-horse:JSON.parse(JSON.stringify(h)),price,
+horse:JSON.parse(JSON.stringify(h)),price,srcId:h.id||null,
 deadline:absWeek()+2,saleName,payee110:payee||null})}
 const instantSalePrev110=window.instantSale;
 window.instantSale=i=>{
@@ -44636,8 +44707,9 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.128.4';
+const VERSION_V141='0.128.5';
 const CHANGELOG_V141=[
+{v:'0.128.5',items:['セリで落札して入金待ちになった馬と、セール一覧の馬の名前が食い違うことがある不具合を直しました。カタログの馬にIDを持たせ、入金待ちの記録とIDで照合するようにし、売却済みのカタログ馬は名前の重複解消の対象から外しました。常時即決など他の市場でも同じ直しを入れています','地方の馬の名前の種類を大幅に増やしました。接頭語を24種から120種に、種牡馬・繁殖牝馬・競走馬の接尾語もそれぞれ増やしたので、新しく生まれる地方馬の名前が被りにくくなります。既存の馬の名前は変わりません']},
 {v:'0.128.4',items:['概要タブの「今週出走予定の馬」の一覧で、各レース名の横にそのレースの曜日（平日／土曜／日曜、ナイターは「平日・夜間」など）を表示するようにしました。ゲーム内容・数値・セーブ形式は変わりません']},
 {v:'0.128.3',items:['レース画面（観戦中）とレース結果画面のレース名の横に、そのレースの曜日（平日／土曜／日曜）を大きめの文字で表示するようにしました','出走前確認画面の競馬場情報の下にある週表記にも、曜日を追加しました','レース画面の順位速報の行が、順位の入れ替わりに合わせて滑らかに入れ替わるアニメーションになりました（コース画面左下の順位ボックスと同じ動きです）。ゲーム内容・数値・セーブ形式は変わりません']},
 {v:'0.128.2',items:['各週表記の横に曜日（平日／土曜／日曜）を表示するようにしました。画面上部の日付、直近のレース結果、各馬の戦績の日付に付きます','フェーズを進めるボタンの表記を、実際に進む先に合わせました。結果画面などで「翌週へ」「次の週へ」と出ていたボタンが、平日なら「土曜のレースへ」、土曜なら「日曜のレースへ」になります（ボタンの動作は変わりません）']},
@@ -47252,8 +47324,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.128.4';
+const VERSION_V143='0.128.5';
 const CHANGELOG_V143=[
+ ['0.128.5','不具合修正です。①セリで落札して入金待ちになった馬と、セール一覧の馬の名前が食い違うことがある問題を直しました。落札直後の再描画で、名前の重複解消処理がカタログ側の馬だけを改名してしまうのが原因でした。カタログ・常時即決市場の馬に安定したIDを持たせ、入金待ちの記録にも同じIDを持たせて、重複解消では「入金待ちのコピーと出所のカタログ馬」を同一個体として扱い、売却済みのカタログ・市場アイテムは改名対象から外しました。一覧カードの「入金する」ボタンの照合も名前ベースからID照合に変えたので、同名の別個体に入金ボタンが付くこともありません。既存セーブで既にずれてしまった名前は巻き戻しませんが、今後は新たにずれることはありません。入金処理そのもの（入金待ちに表示された馬がそのまま届く仕組み）は従来どおりです。②地方の馬の名前の種類を大幅に増やしました。接頭語は24種から120種へ、種牡馬の接尾語は4種から40種へ、繁殖牝馬は5種から40種へ、競走馬は15種から60種へ増やし、組み合わせ総数は360通りから7,200通り（競走馬）など桁で増えています。新しく生成される地方馬から適用され、既存の馬の名前は変わりません'],
  ['0.128.4','表示の修正です。概要タブの「今週出走予定の馬」の一覧で、各レース名の横にそのレースの曜日（平日／土曜／日曜、ナイターは「平日・夜間」など）を表示するようにしました。ゲーム内容・数値・セーブ形式は変わりません'],
  ['0.128.3','表示・演出の修正です。①レース画面（観戦中）とレース結果画面のレース名の横に、そのレースの曜日（平日／土曜／日曜）を大きめの文字で表示するようにしました。②出走前確認画面の競馬場情報の下にある週表記にも曜日を追加しました。③レース画面の順位速報の行が、順位の入れ替わりに合わせて滑らかに入れ替わるアニメーションになりました（コース画面左下の順位ボックスと同じ、位置を少しずつ目標へ近づける動きです）。ゲーム内容・数値・セーブ形式は変わりません'],
  ['0.128.2','表示の修正です。①各週表記の横に曜日（平日／土曜／日曜）を表示するようにしました。画面上部の日付、直近のレース結果、各馬の戦績の日付が対象です。②フェーズを進めるボタンの表記を実際の進み先に合わせました。結果画面の「翌週へ」と抽選結果画面の「次の週へ」は、平日フェーズでは「土曜のレースへ」、土曜フェーズでは「日曜のレースへ」になります。ボタンの動作・ゲーム内容・数値・セーブ形式は変わりません'],
