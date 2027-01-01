@@ -36734,9 +36734,9 @@ return (hash80('snow|'+c)%31)/100}
 function ymwFromAw80(aw){
 const a=aw-1;
 return{y:Math.floor(a/48),m:Math.floor(a%48/4)+1,w:a%4+1}}
-function wxFor80(mode,aw,venue){
+function wxFor80(mode,aw,venue,day){
 if(!venue)return null;
-const key=(mode||'central')+'|'+aw+'|'+venue;
+const key=(mode||'central')+'|'+aw+'|'+venue+'|d'+(day==null?0:day);
 try{
 if(!S.wx80||typeof S.wx80!='object')S.wx80={};
 if(S.wx80[key])return S.wx80[key];
@@ -36809,7 +36809,7 @@ let v=entryBasePrev98.apply(this,arguments);
 try{
 if(x&&r&&r.c){
 const aw=(r.m&&r.w)?S.y*48+(r.m-1)*4+r.w:absWeek();
-const wx=wxFor80(S.mode||'central',aw,r.c);
+const wx=wxFor80(S.mode||'central',aw,r.c,raceDay150(r));
 if(wx){
 const g=r.s=='ダ'?wx.d:wx.t;
 v+=-(g-2.0)*0.5;
@@ -36823,7 +36823,7 @@ buildRaceCardV11=function(ownHorse,r){
 const card=buildCardPrev98.apply(this,arguments);
 try{
 if(card&&card.race&&!card.wx80)
-card.wx80=wxFor80(card.mode,card.week,card.race.c);
+card.wx80=wxFor80(card.mode,card.week,card.race.c,raceDay150(card.race));
 }catch(e){}
 return card};
 const recordPrev98=recordRaceResult15;
@@ -36834,7 +36834,7 @@ if(card&&Array.isArray(S.raceResults15)){
 const key=(card.key||card.race.n)+'|'+card.week;
 const rec=S.raceResults15.find(x=>x.key==key);
 if(rec&&!rec.wx80){
-const wx=card.wx80||wxFor80(card.mode,card.week,card.race.c);
+const wx=card.wx80||wxFor80(card.mode,card.week,card.race.c,raceDay150(card.race));
 if(wx)rec.wx80=wxText80(wx,card.race.s)}
 }
 }catch(e){}
@@ -36929,7 +36929,7 @@ const meta=app.querySelector('.raceMeta532');
 if(!meta||app.querySelector('.wxLine80'))return;
 const card=wxContextCard80();
 if(!card)return;
-const wx=card.wx80||wxFor80(card.mode,card.week,card.race.c);
+const wx=card.wx80||wxFor80(card.mode,card.week,card.race.c,raceDay150(card.race));
 if(!wx)return;
 const div=document.createElement('div');
 div.className='wxLine80';
@@ -42582,7 +42582,7 @@ function raceCtx123(h,e,card){
  let going=null;
  try{
   const aw=(r.m&&r.w)?S.y*48+(r.m-1)*4+r.w:absWeek();
-  const wx=card.wx80||wxFor80(card.mode||S.mode||'central',aw,r.c);
+  const wx=card.wx80||wxFor80(card.mode||S.mode||'central',aw,r.c,raceDay150(r));
   if(wx)going=r.s=='ダ'?wx.d:wx.t;
  }catch(e){}
  let slope=false;
@@ -42762,7 +42762,7 @@ function traitFromRace123(card,order){
   if(w.e.pop>=4)t.hubyo=(t.hubyo||0)+1;
   if(w.e.pop==1)t.honmei=(t.honmei||0)+1}
  try{
-  const wx=card.wx80||wxFor80(card.mode,card.week,card.race.c);
+  const wx=card.wx80||wxFor80(card.mode,card.week,card.race.c,raceDay150(card.race));
   if(wx){
    const g=card.race.s=='ダ'?wx.d:wx.t;
    if(g>=5.5)t.douaku=(t.douaku||0)+1}
@@ -44623,7 +44623,7 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.127.3';
+const VERSION_V141='0.128.0';
 const CHANGELOG_V141=[
 {v:'0.127.2',items:['「出走へ」「出走」ボタンを押しても何も起きないことがある問題を直しました。出走できない理由（行動済み・疲労・放牧・故障・病気・未登録・出走条件など）がある場合は必ずメッセージで知らせるようにし、処理中にエラーが起きても無言で止まらないようにしました','中央の個人オーナー7牧場（藤沢晋・金本真人HD・松元好隆・林田祥来・里美治郎・野田みづほ・小田原有一）の初期オーナー名が牧場名と合っていなかった問題を直しました。既存のセーブでも、成績記録や年齢はそのままに名前と性別を合わせます','個人オーナーは世代交代しても苗字が変わらないようにしました。既存セーブの全オーナーにも苗字情報を補います']},
 {v:'0.111.4',items:['タイトル画面から「始めから」で始めた場合に、名前・年齢・性別を入力した後に初期馬を選ぶと入力が消えてデフォルトで始まってしまう不具合を修正しました','オプションの「牧場名・主人公名の変更」カードを廃止しました。牧場名・主人公名の名付けはゲーム開始時のみ行えます']},
@@ -46503,7 +46503,7 @@ var r=card.race;
 var wxTxt='';
 try{
 var wx142=card.wx80||(typeof wxFor80=='function'
-?wxFor80(card.mode,card.week,r.c):null);
+?wxFor80(card.mode,card.week,r.c,raceDay150(r)):null);
 if(wx142&&typeof wxText80=='function')wxTxt=wxText80(wx142,r.s);
 }catch(e){}
 if(!wxTxt){
@@ -47179,7 +47179,7 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.127.3';
+const VERSION_V143='0.128.0';
 const CHANGELOG_V143=[
  ['0.127.2','不具合修正です。①「出走へ」「出走」ボタンを押しても何も起きないことがある問題を直しました。出走できない理由（今週行動済み・疲労・放牧・故障・病気・未登録・出走条件を満たしていない等）がある場合は必ずメッセージで知らせるようにし、出走処理の途中でエラーが起きても無言で止まらないようにしました。レースの計算・抽選・出走条件の数値は変えていません。②中央の個人オーナー7牧場（藤沢晋・金本真人HD・松元好隆・林田祥来・里美治郎・野田みづほ・小田原有一）の初期オーナーが牧場名と無関係な名前になっていた問題を直しました。初期オーナーは牧場名に合わせた名前（藤沢 晋／金本 真人／松元 好隆／林田 祥来／里美 治郎／野田 みづほ／小田原 有一）になり、既存のセーブでも成績記録・年齢・引退年齢はそのままに名前と性別だけを合わせます。③個人オーナーは世代交代しても苗字が変わらないようにしました。オーナーごとに苗字の情報を持つようにし、後継者は必ず同じ苗字で生まれます。既存セーブの全オーナーにも苗字情報を補完します。'],
  ['0.127.1','馬券売上の規模を現実に合わせて修正しました。1レースの売上は通常のG1で200億円前後、年末の歳末記念で500億円前後が目安になります(現実の最高記録は1996年の有馬記念の約875億円)'],
@@ -48063,6 +48063,348 @@ draw=function(){
  const r=drawPrev1273.apply(this,arguments);
  try{postDraw1273()}catch(e){}
  return r};
+</script>
+<script>
+/* ===== v0.128.0 フェーズ制（平日／土曜／日曜） =====
+   週番号(absWeek)に紐づく計算は一切変えず、週の中に
+   平日(0)→土曜(1)→日曜(2) のフェーズ S.phase を追加する。
+   - レースの日割り当ては決定的（raceDay150）
+   - フェーズを進める時は残っていた登録レースを即時結果で自動消化
+   - 天気・馬場は wxFor80 の種に日を加えて「競馬場×日」単位
+   - 観客・馬券売上に日の倍率（日曜1.15／土曜1.0／地方平日0.8／ナイター0.9） */
+const PHASE_NAMES150=['平日','土曜','日曜'];
+const NIGHT_VENUES150=['大港','川港','船港','浦風','門星','高港'];
+const LOCAL_WEEKEND150=['高港','佐山'];
+const LOCAL_BOTH150=['盛山','水郷','金港'];
+function phase150(){
+ const p=(typeof S!='undefined'&&S)?S.phase:null;
+ return (p==1||p==2)?p:0}
+function hashStr150(s){let h=2166136261;
+ for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
+ return h>>>0}
+function raceDay150(r){
+ if(!r)return 0;
+ if(r._day150!=null)return r._day150;
+ let d=0;
+ try{
+  const id=r.id||'';
+  if(id[0]=='g'){
+   d=(r.g=='G1'||/グランプリ/.test(r.n||''))?2:(1+(hashStr150(id)%2));
+  }else if(id.indexOf('lg')==0){
+   const v=r.c||'';
+   d=LOCAL_WEEKEND150.indexOf(v)>=0?2
+    :LOCAL_BOTH150.indexOf(v)>=0?1:0;
+  }else if(id.indexOf('lp')==0){
+   const v=r.c||'';
+   if(LOCAL_WEEKEND150.indexOf(v)>=0)
+    d=1+(hashStr150(id)%2);
+   else if(LOCAL_BOTH150.indexOf(v)>=0)
+    d=hashStr150(id)%3;
+   else d=0;
+  }else if(id[0]=='p'){
+   d=1+(hashStr150(id)%2);
+  }
+ }catch(e){d=0}
+ try{r._day150=d}catch(e){}
+ return d}
+function raceByIdMode150(mode,id){
+ const active=(typeof S!='undefined'&&S&&S.mode)||'central';
+ try{
+  if(mode==active)return findRace(id);
+  if(typeof ensureMode31!='function'||!ensureMode31(mode))
+   return null;
+  try{return findRace(id)}
+  finally{try{ensureMode31(active)}catch(e){}}
+ }catch(e){return null}}
+function isNight150(r){
+ return !!r&&(r.id||'').charAt(0)=='l'
+  &&NIGHT_VENUES150.indexOf(r.c)>=0}
+function dayLabel150(r){
+ return PHASE_NAMES150[raceDay150(r)]+(isNight150(r)?'・夜間':'')}
+function dayFactor150(card){
+ if(!card||!card.race)return 1;
+ const d=raceDay150(card.race);
+ let f=d==2?1.15:d==1?1.0:(card.mode=='local'?0.8:1.0);
+ if(isNight150(card.race))f*=0.9;
+ return f}
+const poolBasePrev150=poolBase127;
+poolBase127=function(card){
+ const P=poolBasePrev150.apply(this,arguments);
+ try{
+  const f=dayFactor150(card);
+  if(f!=1){
+   P.att=Math.max(0,Math.round(P.att*f/10)*10);
+   P.total=Math.round(P.total*f);
+   P.onsite=Math.round(P.total*0.24);
+   P.net=P.total-P.onsite;
+   P.winPool=Math.round(P.total*0.05);
+   P.placePool=Math.round(P.total*0.07)}
+ }catch(e){}
+ return P};
+function pendDay150(p){
+ try{
+  const r=(typeof raceOfPend88=='function')
+   ?raceOfPend88(p):raceByIdMode150(p.mode,p.reg.raceId);
+  return raceDay150(r)}catch(e){return 0}}
+function resolvePhaseRaces150(day){
+ if(typeof S=='undefined'||!S||!S.me||S.death||S.ended
+  ||S.yearEnd||(S.ui&&S.ui.title))return;
+ const active=S.mode||'central';
+ const wk=absWeek();
+ let guard=0;
+ while(guard++<24){
+  let pend=[];
+  try{pend=pendingOwnRaces23().filter(p=>pendDay150(p)==day)}
+  catch(e){pend=[]}
+  if(!pend.length)break;
+  const p=pend.find(x=>{
+   try{return !entryBlock1273(x)}catch(e){return false}});
+  if(!p)break;
+  try{
+   if(p.mode!=(S.mode||'central')
+    &&typeof ensureMode31=='function')ensureMode31(p.mode);
+   const h=p.horse,r=findRace(p.reg.raceId);
+   if(!h||!r)break;
+   const reg=(typeof regs14=='function'?regs14():[])
+    .find(g=>g&&g.horseId==h.id&&g.absWeek==wk
+     &&g.raceId==r.id);
+   if(reg&&reg.jk>=0)h.jk=reg.jk;
+   const card=buildRaceCardV11(h,r);
+   if(!card||card.doneRace)break;
+   const res=finishCardInstant14(card);
+   if(!res){
+    const still=pendingOwnRaces23()
+     .some(x=>x.reg===p.reg);
+    if(still)break}
+  }catch(e){break}}
+ if(((typeof S!='undefined'&&S&&S.mode)||'central')!=active
+  &&typeof ensureMode31=='function'){
+  try{ensureMode31(active)}catch(e){}}}
+function resolveAllPhases150(){
+ resolvePhaseRaces150(0);
+ resolvePhaseRaces150(1);
+ resolvePhaseRaces150(2)}
+window.advancePhase150=function(){
+ if(typeof S=='undefined'||!S||!S.me||S.death||S.ended
+  ||S.yearEnd||(S.ui&&S.ui.title))return;
+ if(typeof batch49!='undefined'&&batch49>0)return;
+ const ph=phase150();
+ if(ph<2){
+  resolvePhaseRaces150(ph);
+  S.phase=ph+1;save();draw()}
+ else{
+  resolvePhaseRaces150(2);
+  act('next',0,0)}};
+const actPrev150=act;
+act=function(a,i,j){
+ if(a!='next'||typeof S=='undefined'||!S||!S.me||S.death
+  ||S.ended||(S.ui&&S.ui.title))
+  return actPrev150.apply(this,arguments);
+ const wkB=absWeek();
+ if(S.yearEnd){
+  const r=actPrev150.apply(this,arguments);
+  if(absWeek()!=wkB)S.phase=0;
+  return r}
+ if(typeof batch49!='undefined'&&batch49>0){
+  try{resolveAllPhases150()}catch(e){}
+  const r=actPrev150.apply(this,arguments);
+  if(absWeek()!=wkB)S.phase=0;
+  return r}
+ const ph=phase150();
+ if(ph<2){
+  resolvePhaseRaces150(ph);
+  S.phase=ph+1;save();draw();
+  return}
+ try{resolvePhaseRaces150(2)}catch(e){}
+ const r=actPrev150.apply(this,arguments);
+ if(absWeek()!=wkB)S.phase=0;
+ return r};
+const goNextPrev150=window.goNextRace23;
+window.goNextRace23=function(){
+ try{
+  if(typeof S=='undefined'||!S||!S.me||S.death||S.ended
+   ||S.yearEnd)
+   return goNextPrev150.apply(this,arguments);
+  const ph=phase150();
+  const pend=pendingOwnRaces23();
+  const cur=pend.filter(p=>pendDay150(p)<=ph);
+  if(cur.length){
+   const run=cur.find(p=>{
+    try{return !entryBlock1273(p)}catch(e){return false}});
+   if(run){
+    if(run.mode!=(S.mode||'central')
+     &&typeof ensureMode31=='function')ensureMode31(run.mode);
+    const i=(S.hs||[]).findIndex(h=>h&&h.id==run.reg.horseId);
+    if(i>=0)return enterRaceV4(i,run.reg.raceId);
+   }else{
+    let firstReason=null;
+    for(const p of cur){
+     const rs=entryBlock1273(p);
+     if(rs){firstReason=rs;break}}
+    if(firstReason){
+     entryNotice1273(firstReason);save();draw();return}
+   }
+   return goNextPrev150.apply(this,arguments)}
+  if(pend.length){
+   window.advancePhase150();
+   return}
+ }catch(e){}
+ return goNextPrev150.apply(this,arguments)};
+const enterRacePrev150=window.enterRaceV4;
+window.enterRaceV4=function(i,id){
+ try{
+  if(typeof S!='undefined'&&S&&S.me&&!S.yearEnd
+   &&typeof id=='string'&&id){
+   const want=id.charAt(0)=='l'?'local':'central';
+   const cur=S.mode||'central';
+   const hId=(S.hs&&S.hs[i])?S.hs[i].id:null;
+   let switched=false;
+   if(want!=cur&&typeof ensureMode31=='function'
+    &&ensureMode31(want))switched=true;
+   const r=(typeof findRace=='function')?findRace(id):null;
+   if(r&&r.m==S.m&&r.w==S.w){
+    const d=raceDay150(r),ph=phase150();
+    if(d>ph){
+     const h=hId!=null
+      ?(S.hs||[]).find(x=>x&&x.id==hId):(S.hs&&S.hs[i]);
+     entryNotice1273(`${h?h.n+'は':''}${r.n}（${dayLabel150(r)}）に出走できません。${PHASE_NAMES150[d]}フェーズになるまで出走できません`);
+     if(switched){try{ensureMode31(cur)}catch(e){}}
+     save();draw();return}}
+   if(switched){try{ensureMode31(cur)}catch(e){}}}
+ }catch(e){}
+ return enterRacePrev150.apply(this,arguments)};
+const schedPrev150=scheduledHtml23;
+scheduledHtml23=function(){
+ let h=schedPrev150.apply(this,arguments);
+ try{
+  if(typeof S=='undefined'||!S||!S.me||S.yearEnd
+   ||(S.ui&&S.ui.title))return h;
+  const ph=phase150();
+  h=h.replace('中央・地方を合わせて表示しています',
+   `現在のフェーズ（${PHASE_NAMES150[ph]}）の出走予定だけを表示しています`);
+  const pend=pendingOwnRaces23();
+  const counts={1:0,2:0};
+  pend.forEach(p=>{
+   const d=pendDay150(p);
+   if(d>ph)counts[d]=(counts[d]||0)+1});
+  const start=h.indexOf('<div class="schedScroll23">');
+  if(start>=0){
+   const innerStart=start+'<div class="schedScroll23">'.length;
+   const end=h.lastIndexOf('</div>');
+   if(end>innerStart){
+    const inner=h.slice(innerStart,end);
+    const parts=inner.split('<div class="c">');
+    const kept=[parts[0]];
+    for(let k=1;k<parts.length;k++){
+     const chunk=parts[k];
+     const m=chunk.match(/(?:enterRace31|showResult31)\('(\w+)','([^']+)','([^']+)'\)/);
+     if(!m){kept.push(chunk);continue}
+     const r=raceByIdMode150(m[1],m[3]);
+     const d=r?raceDay150(r):ph;
+     if(d!=ph)continue;
+     let c2=chunk;
+     if(r&&c2.indexOf('dayTag150')<0)
+      c2=c2.replace('</span> ',`</span><span class="dayTag150">（${dayLabel150(r)}）</span> `);
+     kept.push(c2)}
+    let newInner;
+    if(kept.length<=1)
+     newInner='<div class="c"><small>このフェーズの出走予定はありません。</small></div>';
+    else newInner=kept.join('<div class="c">');
+    h=h.slice(0,innerStart)+newInner+h.slice(end)}
+  }
+  const countTxt=[1,2].filter(d=>d>ph&&counts[d])
+   .map(d=>`${PHASE_NAMES150[d]}にあと${counts[d]}頭`).join('・');
+  if(countTxt)
+   h+=`<div class="c"><small>この後の出走予定: ${countTxt}</small></div>`;
+ }catch(e){}
+ return h};
+if(!document.getElementById('style150')){
+ const st150=document.createElement('style');
+ st150.id='style150';
+ st150.textContent='.dayTag150{font-size:11px;opacity:.75;white-space:nowrap}';
+ document.head.appendChild(st150)}
+function annotateDayTags150(){
+ try{
+  if(typeof tab!='undefined'&&tab==2){
+   document.querySelectorAll('#app button').forEach(b=>{
+    if(b.querySelector('.dayTag150'))return;
+    const oc=b.getAttribute('onclick')||'';
+    const m=oc.match(/(lp\d+-\d+-\d+|p\d+-\d+-\d+|lg\d+|g\d+)/);
+    if(!m)return;
+    const r=findRace(m[1]);
+    if(!r)return;
+    const s=document.createElement('span');
+    s.className='dayTag150';
+    s.textContent=`（${dayLabel150(r)}）`;
+    b.appendChild(s)});
+  }
+  const card=(typeof currentCardV11=='function')
+   ?currentCardV11():null;
+  if(card&&card.race){
+   const h2s=document.querySelectorAll('#app h2');
+   for(const el of h2s){
+    if(el.textContent.indexOf(card.race.n)>=0
+     &&!el.querySelector('.dayTag150')){
+     const s=document.createElement('span');
+     s.className='dayTag150';
+     s.textContent=`（${dayLabel150(card.race)}）`;
+     el.appendChild(s);break}}
+  }
+ }catch(e){}}
+function postDraw150(){
+ try{
+  if(typeof S=='undefined'||!S||!S.me||S.death||S.ended
+   ||(S.ui&&S.ui.title))return;
+  if(S.phase==null||!(S.phase>=0&&S.phase<=2))S.phase=0;
+  if(typeof batch49!='undefined'&&batch49>0)return;
+  annotateDayTags150();
+  if(S.yearEnd)return;
+  const top=document.querySelector('.nextwrap')
+   ||document.querySelector('.top');
+  if(!top)return;
+  const ph=phase150();
+  const pend=pendingOwnRaces23();
+  const cur=pend.filter(p=>pendDay150(p)<=ph);
+  const runnable=cur.some(p=>{
+   try{return !entryBlock1273(p)}catch(e){return false}});
+  top.querySelectorAll('button').forEach(b=>{
+   const oc=b.getAttribute('onclick')||'';
+   if(oc.indexOf('nextMonth15')>=0)return;
+   const t=b.textContent.trim();
+   const isNext=oc.indexOf('goNextRace23')>=0
+    ||oc.indexOf("act('next'")>=0
+    ||oc.indexOf('advancePhase150')>=0
+    ||['出走へ','抽選へ','次の週へ','土曜のレースへ','日曜のレースへ'].indexOf(t)>=0;
+   if(!isNext)return;
+   if(runnable){
+    if(t=='次の週へ'||t=='土曜のレースへ'||t=='日曜のレースへ'){
+     b.textContent='出走へ';
+     b.setAttribute('onclick','goNextRace23()');
+     b.title='今週出走予定のレースへ進みます'}
+   }else{
+    const lbl=ph==0?'土曜のレースへ'
+     :ph==1?'日曜のレースへ':'次の週へ';
+    if(t!=lbl)b.textContent=lbl;
+    b.setAttribute('onclick','advancePhase150()');
+    b.title=ph==2?'次の週へ進みます'
+     :'フェーズを進めます（残っている出走予定は自動で結果まで進みます）'}});
+  const dateEl=[...top.querySelectorAll('small,span')]
+   .find(el=>/^\d+年\d+月\d+週$/.test(el.textContent.trim()));
+  if(dateEl&&dateEl.textContent.indexOf('・')<0)
+   dateEl.textContent+='・'+PHASE_NAMES150[ph];
+ }catch(e){}}
+const drawPrev150=draw;
+draw=function(){
+ const r=drawPrev150.apply(this,arguments);
+ try{postDraw150()}catch(e){}
+ return r};
+const drawCardPrev150=drawRaceCardV11;
+drawRaceCardV11=function(){
+ const r=drawCardPrev150.apply(this,arguments);
+ try{annotateDayTags150()}catch(e){}
+ return r};
+window.__v150={phase150,raceDay150,dayLabel150,dayFactor150,
+ resolvePhaseRaces150,advancePhase150};
 </script>
 
 </body></html>
