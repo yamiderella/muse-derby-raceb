@@ -44888,8 +44888,9 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.128.15';
+const VERSION_V141='0.129.0';
 const CHANGELOG_V141=[
+{v:'0.129.0',items:['牧場の知名度の仕組みを大きく作り替えました。増え方が約5倍の物差しになり(出走+1.5、G1勝ち+200、G2+140、G3+100、OP+40、一般+20、表彰は部門+60・年度代表馬+150)、称号は10段階(無名／知る人ぞ知る100／地域の顔300／全国区600／有名牧場1,000／名門1,800／一流牧場3,000／超名門4,500／歴史的名門6,500／伝説的牧場9,000)になりました。レコード更新(+75)、殿堂入り(+150、自家生産の殿堂馬は+250)、ライン確立(+150)、偉業の初回達成(+50、無敗の三冠は+150)でも上がるようになりました','来場者への知名度の効き方がゆっくりになり(知名度1,500で倍率0.625、4,500で約0.81、10,000で約0.9)、何年もかけて育てる長期目標になりました。下がり方も増え、1番人気の大敗、重賞で全頭着外、ファン投票上位馬の着外、連敗の節目、人気馬の売却・手術・死亡、看板馬の引退の重なり、資金マイナス、観光の見どころ不足、重賞に出走しない月や表彰ゼロ年などで下がります(1週間の下げ幅には上限があり、知名度100未満では下がりません。下がった理由はニュースに残ります)。既存セーブの知名度は6倍に換算して引き継ぐため、称号が下がることはありません']},
 {v:'0.128.15',items:['結果確定画面の「次のレースへ」ボタンの表記をそろえました。次のレースが土曜や日曜など次の曜日のレースで、そのレースが抽選から始まる場合、これまではボタンが「次の抽選へ」や「抽選へ」になっていましたが、「土曜のレースへ」「日曜のレースへ」と、その曜日のレースへ進む表記に統一しました。同じ曜日の中で次に抽選レースが残っている場合は、これまでどおり「次の抽選へ」と表示されます。ボタンを押したときの動き・抽選そのもの・数値・セーブ形式は変わりません']},
 {v:'0.128.14',items:['グッズの売れ方を見直しました。これまでは人気度55以上の馬のグッズしか売れなかったため、人気度35〜54の馬しかいない牧場では、来場者が来てロッジの宿泊客もいるのにグッズ売上だけ0になっていました。人気度ごとに段階的に売れるようにし、35〜44は定番の安いグッズ（1,000円以下）2〜3種を少なめに、45〜54は中価格帯（1,800円以下）まで3〜4種、55〜64は従来どおり4〜6種、65〜74は5〜7種で回転率が少し上がり、75以上は高額グッズ（2,200円以上）を必ず含む6〜7種で回転率がさらに上がります。来場者がいて人気度35超の馬がいる週は、グッズ売上が必ず立つようになりました。対象が人気度の上位5頭までなのは従来どおりで、「人気馬」の呼び方（人気度55以上）も変わりません','ロッジの宿泊客数をならしました。これまでは来場者数の変化がそのまま宿泊客数に跳ね返り、週ごとに大きく増減していました。目標の水準へ少しずつ寄っていく方式に変えたため、週の増減はなだらかになります（同じ条件の52週シミュレーションで、週の変化量は平均約2.8人→約1.0人、最大10人→5人。52週の宿泊客数・宿泊収入の合計は従来とほぼ同じです）。ロッジの定員・宿泊単価・建設費・維持費は変わりません']},
 {v:'0.128.13',items:['常時即決市場を見直しました。①地方の常時即決市場に、セールと同じ地方の差（競走馬と1歳馬の全能力−8、価格は地方の相場×0.35）が入っていなかった問題を直しました。地方の3歳競走馬の平均能力は約58→約50、平均価格は約8,800万円→約1,900万円になります。②常時即決市場の2歳競走馬にも、セールと同じ年齢の割り引き（全能力−12）を入れました。中央の2歳の平均能力は約58→約46になり、平均72クラスの2歳は出なくなります。地方の2歳は地方の差と割り引きの両方が効き、平均約38になります。繁殖牝馬の価格にはもともと地方の相場（評価額の計算で×0.55）が適用されているため、繁殖牝馬は変更していません。品揃えは週ごとに入れ替わるため、今週並んでいる馬はそのままで、来週の品揃えから適用されます。セールと月替わり市場は変わりません。']},
@@ -47018,7 +47019,7 @@ function fameStore142(){
   S.fame142={farms:{},farmRel:{},npcRel:{},seeded:0,lastTick:0,awardYear:0,done:{},mile:{}};
  const F=S.fame142;
  F.farms=F.farms||{};F.farmRel=F.farmRel||{};F.npcRel=F.npcRel||{};
- F.done=F.done||{};F.mile=F.mile||{};
+ F.done=F.done||{};F.mile=F.mile||{};F.monthGraded129=F.monthGraded129||{};
  return F}
 function playerFarm142(){try{return (S&&S.me&&S.me.farm)||'自牧場'}catch(e){return '自牧場'}}
 function fameRec142(name,create){
@@ -47031,12 +47032,13 @@ function fameRec142(name,create){
 function fameVal142(name){
  const r=fameRec142(name,0);
  return r?Math.max(0,+r.v||0):0}
-function fameMul142(v){return 0.25+0.75*((+v||0)/((+v||0)+150))}
+function fameMul142(v){return 0.25+0.75*((+v||0)/((+v||0)+1500))}
 /* 知名度の称号(8段階)・順位・「称号＋数値＋順位」の表示文字列 */
 function fameTitle142(v){
  v=+v||0;
- return v>=1600?'伝説的牧場':v>=800?'超名門':v>=400?'一流牧場':v>=200?'名門'
-  :v>=100?'全国区':v>=50?'地域の顔':v>=20?'知る人ぞ知る':'無名'}
+ return v>=9000?'伝説的牧場':v>=6500?'歴史的名門':v>=4500?'超名門':v>=3000?'一流牧場'
+  :v>=1800?'名門':v>=1000?'有名牧場':v>=600?'全国区':v>=300?'地域の顔'
+  :v>=100?'知る人ぞ知る':'無名'}
 function fameRank142(name){
  try{
   const rows=allFarmNames142().map(n=>({n,v:fameVal142(n)}))
@@ -47058,6 +47060,48 @@ function addFame142(name,pts,opt){
   if(opt.start)r.lastStart=wk;
   if(opt.win)r.lastWin=wk;
   if(opt.top)r.lastTop=wk}}
+/* v0.129.0: 固定マイナス。週上限=max(20,知名度2%)、100未満は免除、300未満は半減。
+   理由はニュース(自牧場)／ライバルログ(ライバル)に必ず残す */
+function famePenalty129(name,amt,reason){
+ if(!name||!(amt>0))return 0;
+ const F=fameStore142();if(!F)return 0;
+ const r=fameRec142(name,1);if(!r)return 0;
+ const v=Math.max(0,+r.v||0);
+ if(v<100)return 0;
+ let a=Math.floor(amt*(v<300?0.5:1));
+ const wk=absWeek();
+ if(r.penWk129!=wk){r.penWk129=wk;r.penUsed129=0}
+ const cap=Math.max(20,v*0.02);
+ const room=Math.max(0,cap-(+r.penUsed129||0));
+ a=Math.min(a,Math.floor(room));
+ if(a<=0)return 0;
+ r.penUsed129=(+r.penUsed129||0)+a;
+ r.v=Math.max(0,v-a);
+ const msg=`${reason}で知名度-${a}`;
+ if(name==playerFarm142()){
+  /* ownFlag付きは後段ラッパーで握り潰されるため付けない(ニュース自体は残る) */
+  try{addNewsV12('知名度',msg,
+   `${name}の知名度が下がりました。${reason}（知名度-${a}）。`)}catch(e){}
+ }else{
+  try{
+   for(const md of ['central','local']){
+    const pk=packOf31(md);if(!pk)continue;
+    const rv=(pk.rivals||[]).find(x=>x.name==name);
+    if(rv){rivalLog(rv,msg);break}}}catch(e){}}
+ return a}
+function fameHorseFarm129(h){
+ if(!h)return null;
+ try{
+  for(const md of ['central','local']){
+   const L=packListsV12(md);
+   if(L&&[L.hs,L.foals,L.mareObjs,L.studObjs,L.merit]
+    .some(l=>Array.isArray(l)&&l.includes(h)))return playerFarm142();
+   const pk=packOf31(md);
+   if(pk)for(const rv of (pk.rivals||[])){
+    if([rv.horses,rv.studs,rv.mares,rv.foals]
+     .some(l=>Array.isArray(l)&&l.includes(h)))return rv.name}}
+ }catch(e){}
+ return null}
 function allFarmNames142(){
  const out=[playerFarm142()];const seen=new Set(out);
  try{['central','local'].forEach(md=>{
@@ -47084,12 +47128,12 @@ function seedFame142(){
   const st=S.stats109&&S.stats109.farm;
   if(st)Object.keys(st).forEach(k=>{
    if(!k.startsWith('player:'))return;
-   const a=st[k].all;if(a)v+=(a.w1||0)*4+(a.st||0)*0.1});
-  v+=Object.keys(S.trophies109||{}).length*15;
+   const a=st[k].all;if(a)v+=(a.w1||0)*20+(a.st||0)*0.5});
+  v+=Object.keys(S.trophies109||{}).length*75;
   ['central','local'].forEach(md=>{
    let L=null;try{L=packListsV12(md)}catch(e){}
    if(L)[...(L.merit||[]),...(L.mareObjs||[]),...(L.studObjs||[])]
-    .forEach(h=>{try{v+=Math.max(0,ensurePopV12(h)-50)*0.15}catch(e){}})});
+    .forEach(h=>{try{v+=Math.max(0,ensurePopV12(h)-50)*0.75}catch(e){}})});
   const r=fameRec142(playerFarm142(),1);
   const freshStart143=F.fresh142||(typeof window!='undefined'&&window.__freshStart143);
   if(freshStart143)F.fresh142=1;
@@ -47100,16 +47144,22 @@ function seedFame142(){
    const pk=packOf31(md);if(!pk)return;
    (pk.rivals||[]).forEach(rv=>{
     if(!rv||!rv.name||F.farms[rv.name])return;
-    let v=(rv.wins||0)*1.5+(rv.starts||0)*0.03;
+    let v=(rv.wins||0)*7.5+(rv.starts||0)*0.15;
     [...(rv.studs||[]),...(rv.mares||[])]
-     .forEach(h=>{try{v+=Math.max(0,ensurePopV12(h)-50)*0.15}catch(e){}});
+     .forEach(h=>{try{v+=Math.max(0,ensurePopV12(h)-50)*0.75}catch(e){}});
     const r=fameRec142(rv.name,1);
     r.v=Math.max(0,Math.round(v));
     r.lastStart=wk;r.lastWin=wk;r.lastTop=wk})})}catch(e){}}
 function ensureFame142(){
  if(!S||!S.me)return null;
  const F=fameStore142();if(!F)return null;
+ const wasSeeded=!!F.seeded;
  if(!F.seeded)seedFame142();
+ if(!F.mig129){
+  F.mig129=1;
+  /* v0.129.0: 旧スケールで育っていた既存セーブだけ×6換算(新規seedは新スケール済み) */
+  if(wasSeeded)Object.keys(F.farms).forEach(n=>{
+   const r=F.farms[n];if(r)r.v=Math.max(0,(+r.v||0)*6)})}
  return F}
 
 /* ---------- 2. 関係性の基盤 ---------- */
@@ -47142,15 +47192,39 @@ function fameRace142(r,fin){
  if(!fin||!fin.length)return;
  if(!ensureFame142())return;
  const wk=absWeek();
- const pts=(typeof gradePts109=='function'?gradePts109(r):1)*4;
+ const pts=(typeof gradePts109=='function'?gradePts109(r):1)*20;
  const graded=(typeof isGraded109=='function'?isGraded109(r):!!(r&&r.g));
  const rankPts=i=>i==0?pts:i==1?pts*0.35:i==2?pts*0.18:0;
  fin.forEach((f,i)=>{
   if(!f||!f.farm)return;
-  addFame142(f.farm,0.3+rankPts(i),{start:1,win:i==0,top:i<=2});
+  addFame142(f.farm,1.5+rankPts(i),{start:1,win:i==0,top:i<=2});
   if(f.bred&&i<=2){
    if(f.bred==f.farm)addFame142(f.farm,rankPts(i)*0.3,{});
    else addFame142(f.bred,rankPts(i)*0.5,{})}});
+ /* v0.129.0: 減る要素(レース系は同一レースで最大1件)・連敗節目・重賞出走の月次記録 */
+ try{
+  const F=fameStore142();
+  const byFarm={};
+  fin.forEach((f,i)=>{if(f&&f.farm)(byFarm[f.farm]=byFarm[f.farm]||[]).push({f,i})});
+  Object.keys(byFarm).forEach(name=>{
+   const es=byFarm[name];
+   if(graded&&F)F.monthGraded129[name+'|'+S.y+'|'+S.m]=1;
+   const rec=fameRec142(name,1);if(!rec)return;
+   if(es.some(x=>x.i==0))rec.streak129=0;
+   else{
+    rec.streak129=(+rec.streak129||0)+1;
+    const st=rec.streak129;
+    const mileAmt=st==10?10:st==20?25:st==30?40:0;
+    if(mileAmt)famePenalty129(name,mileAmt,`牧場として${st}連敗`)}
+   let pen=0,reason='';
+   const dai=es.find(x=>x.f.pop==1&&(x.i>=9||x.f.dai));
+   if(dai){pen=20;reason=`1番人気の${dai.f.hname||'出走馬'}の大敗`}
+   if(graded&&es.every(x=>x.i>=3)){
+    const bAmt=(r&&r.g=='G1')?40:15;
+    if(bAmt>pen){pen=bAmt;reason=`${r?r.n:'重賞'}で出走馬が全頭着外`}}
+   const fv=es.find(x=>x.f.voteRank&&x.f.voteRank<=3&&x.i>=5);
+   if(fv&&30>pen){pen=30;reason=`ファン投票${fv.f.voteRank}位の${fv.f.hname||'出走馬'}が着外`}
+   if(pen)famePenalty129(name,pen,reason)})}catch(e){}
  const f1=fin[0],f2=fin[1];
  if(f1&&f2&&f1.farm&&f2.farm&&f1.farm!=f2.farm){
   const rel=farmRel142(f1.farm,f2.farm,1);
@@ -47196,7 +47270,12 @@ recordRaceResult15=function(card,orderNos,scratchedNos,betResults){
      if(h)bred=h.bredRanch42||(e.own?null:fo.farm)}catch(err){}
     let jk=null;
     try{if(e.jkIdx!=null)jk=jkKey118(e.jkIdx)}catch(err){}
-    fin.push({farm:fo.farm,ownerKey:fo.ownerKey,bred,jkKey:jk})});
+    let dai=false;
+    try{dai=!!(card.gaps127&&typeof marginLabel127=='function'
+     &&marginLabel127(card.gaps127[orderNos.indexOf(no)])=='大差')}catch(err){}
+    fin.push({farm:fo.farm,ownerKey:fo.ownerKey,bred,jkKey:jk,
+     hname:e.baseName||e.name||'',pop:e.pop||null,
+     voteRank:e.fanVoteRank22||null,dai})});
    fameRace142(card.race,fin)}}catch(e){}
  return r};
 const settlePrev142=settle;
@@ -47216,21 +47295,30 @@ settle=function(r,list){
       const x=(rv.horses||[]).find(y=>y.n==m[1]);
       let ok=null;try{ok=ownerKey118(S.mode||'central',rv)}catch(err){}
       return{farm:rv.name,ownerKey:ok,
-       bred:x?(x.bredRanch42||rv.name):rv.name,jkKey:null}});
+       bred:x?(x.bredRanch42||rv.name):rv.name,jkKey:null,
+       hname:m[1],pop:null,voteRank:null,dai:false}});
      fameRace142(r,fin.filter(Boolean))}}}}catch(e){}
  return res};
 /* 年度表彰: 受賞した馬の牧場へ知名度 */
 const awardsPrev142=computeAwards109;
 computeAwards109=function(){
- const cats=awardsPrev142.apply(this,arguments);
+ const catsRes=awardsPrev142.apply(this,arguments);
+ /* v0.129.0: 本体は {year,cats} を返すので配列を取り出す(従来は配列前提で加点が発火しなかった) */
+ const cats=Array.isArray(catsRes)?catsRes:((catsRes&&catsRes.cats)||(typeof S!='undefined'&&S&&S.awards109&&S.awards109.cats));
  try{
   const F=ensureFame142();
   if(F&&Array.isArray(cats)&&F.awardYear!=S.y){
    F.awardYear=S.y;
    cats.forEach(c=>{
     if(!c||c.none||!c.farmName)return;
-    addFame142(c.farmName,c.cat=='年度代表馬'?30:12,{top:1})})}}catch(e){}
- return cats};
+    addFame142(c.farmName,c.cat=='年度代表馬'?150:60,{top:1})});
+   /* v0.129.0 (l): 表彰ゼロ年の一流牧場以上は期待外れで下がる */
+   try{
+    const winFarms=new Set(cats.filter(c=>c&&!c.none&&c.farmName).map(c=>c.farmName));
+    allFarmNames142().forEach(n=>{
+     if(!winFarms.has(n)&&fameVal142(n)>=3000)
+      famePenalty129(n,50,'年末表彰で無冠に終わったこと')})}catch(e){}}}catch(e){}
+ return catsRes};
 /* 主人公がオーナーと親しくなる動きは、人の関係性にも連動させる */
 const addFriendPrev142=addFriend118;
 addFriend118=function(key,d){
@@ -47252,20 +47340,23 @@ function fameWeek142(){
    if(L){
     let s=0;
     [...(L.merit||[]),...(L.mareObjs||[]),...(L.studObjs||[])]
-     .forEach(h=>{try{s+=Math.max(0,ensurePopV12(h)-60)*0.012}catch(e){}});
+     .forEach(h=>{try{s+=Math.max(0,ensurePopV12(h)-60)*0.06}catch(e){}});
     if(s>0)hold[playerFarm142()]=(hold[playerFarm142()]||0)+s}
    const pk=packOf31(md);
    if(pk)(pk.rivals||[]).forEach(rv=>{
     if(!rv||!rv.name)return;
     let s=0;
     [...(rv.studs||[]),...(rv.mares||[])]
-     .forEach(h=>{try{s+=Math.max(0,ensurePopV12(h)-60)*0.012}catch(e){}});
+     .forEach(h=>{try{s+=Math.max(0,ensurePopV12(h)-60)*0.06}catch(e){}});
     if(s>0)hold[rv.name]=(hold[rv.name]||0)+s})})}catch(e){}
  Object.keys(F.farms).forEach(name=>{
   const r=F.farms[name];if(!r)return;
   if(hold[name])r.v=(+r.v||0)+hold[name];
   let rate=0.004;
-  if(wk-(r.lastStart||0)>4)rate+=0.008;
+  const idleWk=wk-(r.lastStart||0);
+  if(idleWk>=12)rate=0.02;
+  else if(idleWk>=8)rate=0.016;
+  else if(idleWk>4)rate+=0.008;
   else if(wk-(r.lastTop||0)>4)rate+=0.004;
   r.v=Math.max(0,(+r.v||0)*(1-rate));
   if(r.v<0.05)r.v=0});
@@ -47290,9 +47381,52 @@ function fameWeek142(){
     const nr=npcRel142(ka,kb,1);
     if(nr){if(toFriend)nr.friend+=0.3;else nr.rival+=0.3;
      nr.meet=(nr.meet||0)+1;nr.last=wk}}}}catch(e){}
+ /* v0.129.0 (l): 月替わり時に、前月に重賞出走が無かった名門以上へ-20 */
+ try{
+  const ym=S.y*100+S.m;
+  if(F.lastYM129&&F.lastYM129!=ym){
+   const py=Math.floor(F.lastYM129/100),pm=F.lastYM129%100;
+   allFarmNames142().forEach(n=>{
+    if(fameVal142(n)>=1800
+     &&!(F.monthGraded129&&F.monthGraded129[n+'|'+py+'|'+pm]))
+     famePenalty129(n,20,'重賞に出走しなかった月があったこと')});
+   if(F.monthGraded129)Object.keys(F.monthGraded129).forEach(k=>{
+    const p=k.split('|');
+    if(+p[1]<py||(+p[1]==py&&+p[2]<pm))delete F.monthGraded129[k]})}
+  F.lastYM129=ym}catch(e){}
+ /* v0.129.0 (g): 週の終わりに資金がマイナスなら-10 */
+ try{if(S.money<0)
+  famePenalty129(playerFarm142(),10,'週の終わりに資金がマイナスだったこと')}catch(e){}
+ /* v0.129.0 (h): 観光の見どころ不足(人気度35超の展示馬なし)が2週続くと-5/週 */
+ try{
+  const name=playerFarm142();
+  let hasStar=false;
+  ['central','local'].forEach(md=>{
+   let L=null;try{L=packListsV12(md)}catch(e){}
+   if(L)[...(L.merit||[]),...(L.mareObjs||[]),...(L.studObjs||[])]
+    .forEach(h=>{try{if(ensurePopV12(h)>35)hasStar=true}catch(e){}})});
+  if(!hasStar&&fameVal142(name)>=300){
+   F.noStarWk129=(+F.noStarWk129||0)+1;
+   if(F.noStarWk129>=2)
+    famePenalty129(name,5,'観光の見どころになる人気馬がいなかったこと')}
+  else F.noStarWk129=0}catch(e){}
+ /* v0.129.0: 偉業の初回達成で+50(無敗の三冠は特別ボーナス+150)。
+    初回スキャン時は既達成を登録だけしてボーナスは付けない */
+ try{
+  const tiles=(typeof achTiles122=='function')?achTiles122():[];
+  if(!F.achSeen129){
+   F.achSeen129={};
+   tiles.forEach(t=>{if(t&&t.rank>0)F.achSeen129[t.id||t.name]=1});
+  }else tiles.forEach(t=>{
+   if(!t||!(t.rank>0))return;
+   const k=t.id||t.name;
+   if(F.achSeen129[k])return;
+   F.achSeen129[k]=1;
+   if(k=='crown')addFame142(playerFarm142(),150,{top:1});
+   else addFame142(playerFarm142(),50,{})})}catch(e){}
  try{
   const name=playerFarm142(),v=fameVal142(name);
-  const TH=[100,300,600,1000,1500,2000,3000,5000,8000,12000,20000,30000,50000];
+  const TH=[100,300,600,1000,1800,3000,4500,6500,9000];
   let idx=0;TH.forEach((t,i)=>{if(v>=t)idx=i+1});
   const prev=F.mile[name]||0;
   if(idx>prev){
@@ -47311,6 +47445,198 @@ function fameTick142(){
  const weeks=Math.max(0,Math.min(8,wk-from));
  F.lastTick=wk;
  for(let i=0;i<weeks;i++)fameWeek142()}
+
+/* ---------- 4.5 v0.129.0 増える要素のフックと減る要素(c)(d)(e)(k) ---------- */
+/* レコード更新: 1レースにつき1回だけ +75(勝ち馬の所属牧場へ) */
+try{
+ const evPrev129=evalRecords58;
+ evalRecords58=function(card,order){
+  const ev=evPrev129.apply(this,arguments);
+  try{
+   if(ev&&ev.length&&card&&card.race&&ensureFame142()){
+    const F=fameStore142();
+    const key='rec129|'+absWeek()+'|'+(card.race.id||card.race.n);
+    if(!F.done[key]){
+     F.done[key]=1;
+     let farm=null;
+     if(ev[0].own)farm=playerFarm142();
+     else{
+      const e=(card.field||[]).find(x=>x.no==ev[0].no);
+      if(e&&e.rv!=null){
+       const cmode=card.mode||S.mode||'central';
+       const mode=e.rv>=0?cmode:(cmode=='local'?'central':'local');
+       const idx=e.rv>=0?e.rv:-e.rv-1;
+       const pk=packOf31(mode);
+       const rv=pk&&pk.rivals&&pk.rivals[idx];
+       if(rv)farm=rv.name}}
+     if(farm)addFame142(farm,75,{top:1})}}
+  }catch(e){}
+  return ev}}catch(e){}
+/* 殿堂入り: 認定された馬の所属牧場へ +150(自家生産なら追加+100) */
+try{
+ const hallPrev129=evaluateHall43;
+ evaluateHall43=function(opts){
+  const newly=hallPrev129.apply(this,arguments);
+  try{
+   if(Array.isArray(newly)&&newly.length&&ensureFame142()){
+    newly.forEach(en=>{
+     const e=en&&en.e;if(!e)return;
+     const farm=e.own?playerFarm142():(e.owner||null);
+     if(!farm)return;
+     addFame142(farm,150,{top:1});
+     try{if(e.h&&e.h.bredRanch42==farm)addFame142(farm,100,{})}catch(err){}})}
+  }catch(e){}
+  return newly}}catch(e){}
+/* ライン確立(自牧場の手動確立): 1系統につき +150 */
+try{
+ const linePrev129=window.establishLineV9;
+ if(typeof linePrev129=='function')window.establishLineV9=function(){
+  const before=(S.customLines||[]).length;
+  const r=linePrev129.apply(this,arguments);
+  try{
+   const added=(S.customLines||[]).length-before;
+   if(added>0&&ensureFame142())
+    addFame142(playerFarm142(),150*added,{top:1})}catch(e){}
+  return r}}catch(e){}
+/* (d)手術を要する故障 -20／(e)予後不良の死亡 -80(殿堂馬-150)。人気度70以上の馬だけ */
+try{
+ const injPrev129=applyInjury14;
+ applyInjury14=function(h,inj){
+  const res=injPrev129.apply(this,arguments);
+  try{
+   if(h&&inj&&ensureFame142()){
+    const pop=(typeof ensurePopV12=='function')?ensurePopV12(h):0;
+    if(pop>=70){
+     const farm=fameHorseFarm129(h);
+     if(farm){
+      if(inj.dead)famePenalty129(farm,(h.hall43?150:80),`${h.n}の死亡`);
+      else if((inj.cost||0)>0)
+       famePenalty129(farm,20,`${h.n}の手術を要する故障`)}}}
+  }catch(e){}
+  return res}}catch(e){}
+/* (e)寿命・病気での死亡(自馬) */
+try{
+ const killPrev129=killHorse88;
+ killHorse88=function(h,mode,cat,cause,arr){
+  const r=killPrev129.apply(this,arguments);
+  try{
+   if(h&&ensureFame142()){
+    const pop=(typeof ensurePopV12=='function')?ensurePopV12(h):0;
+    if(pop>=70)famePenalty129(playerFarm142(),(h.hall43?150:80),`${h.n}の死亡`)}
+  }catch(e){}
+  return r}}catch(e){}
+/* (e)ライバル馬の死亡 */
+try{
+ const killRPrev129=killRival85;
+ killRival85=function(rv,list,h,cause,cat){
+  const r=killRPrev129.apply(this,arguments);
+  try{
+   if(rv&&h&&ensureFame142()){
+    const pop=(typeof ensurePopV12=='function')?ensurePopV12(h):0;
+    if(pop>=70)famePenalty129(rv.name,(h.hall43?150:80),`${h.n}の死亡`)}
+  }catch(e){}
+  return r}}catch(e){}
+/* (c)人気度80超の馬を手放す: -(人気度-50)。売却系の各経路を包む */
+try{
+ const actPrev129=act;
+ act=function(a,i,j){
+  let h=null,pop=0;
+  if(a=='sell'&&typeof S!='undefined'&&S&&S.hs&&S.hs[i]){
+   h=S.hs[i];try{pop=ensurePopV12(h)}catch(e){}}
+  const r=actPrev129.apply(this,arguments);
+  try{
+   if(h&&pop>80&&ensureFame142()&&!(S.hs||[]).includes(h))
+    famePenalty129(playerFarm142(),Math.round(pop-50),`${h.n}を手放したこと`)}catch(e){}
+  return r}}catch(e){}
+try{
+ const sbPrev129=window.sellBreed;
+ if(typeof sbPrev129=='function')window.sellBreed=function(kind,i){
+  const list=kind=='mare'?own('mareObjs'):own('studObjs');
+  const h=list?list[i]:null;
+  let pop=0;try{pop=h?ensurePopV12(h):0}catch(e){}
+  const r=sbPrev129.apply(this,arguments);
+  try{
+   if(h&&pop>80&&ensureFame142()&&list&&!list.includes(h))
+    famePenalty129(playerFarm142(),Math.round(pop-50),`${h.n}を手放したこと`)}catch(e){}
+  return r}}catch(e){}
+try{
+ const sbcPrev129=window.sellBreedCat;
+ if(typeof sbcPrev129=='function')window.sellBreedCat=function(kind,i){
+  const list=kind=='mare'?own('mares'):own('studs');
+  let h=null,pop=0;
+  try{h=catalogHorse(kind=='mare'?MRS:STL,i,kind);pop=ensurePopV12(h)}catch(e){}
+  const r=sbcPrev129.apply(this,arguments);
+  try{
+   if(h&&pop>80&&ensureFame142()&&list&&!list.includes(i))
+    famePenalty129(playerFarm142(),Math.round(pop-50),`${h.n}を手放したこと`)}catch(e){}
+  return r}}catch(e){}
+try{
+ const dsmPrev129=window.doSellMerit51;
+ if(typeof dsmPrev129=='function')window.doSellMerit51=function(){
+  let h=null,pop=0;
+  try{
+   const p=pendingSellMerit51;
+   if(p){h=(meritList51()||[]).find(x=>x&&x.n==p.name)||null;
+    if(h)pop=ensurePopV12(h)}}catch(e){}
+  const r=dsmPrev129.apply(this,arguments);
+  try{
+   if(h&&pop>80&&ensureFame142()&&!(meritList51()||[]).includes(h))
+    famePenalty129(playerFarm142(),Math.round(pop-50),`${h.n}を手放したこと`)}catch(e){}
+  return r}}catch(e){}
+try{
+ const slPrev129=settleListings79;
+ settleListings79=function(){
+  const before=[];
+  try{
+   ['central','local'].forEach(mode=>{
+    (LIST_KEYS79||[]).forEach(key=>{
+     const list=packField(mode,key);
+     if(!Array.isArray(list))return;
+     list.forEach(h=>{
+      if(h&&h.list79){
+       let pop=0;try{pop=ensurePopV12(h)}catch(e){}
+       if(pop>80)before.push({h,pop})}})})})}catch(e){}
+  const r=slPrev129.apply(this,arguments);
+  try{
+   if(before.length&&ensureFame142()){
+    const still=new Set();
+    ['central','local'].forEach(mode=>{
+     (LIST_KEYS79||[]).forEach(key=>{
+      const list=packField(mode,key);
+      if(Array.isArray(list))list.forEach(h=>{if(h)still.add(h)})})});
+    before.forEach(({h,pop})=>{
+     if(!still.has(h))
+      famePenalty129(playerFarm142(),Math.round(pop-50),`${h.n}を手放したこと`)})}
+  }catch(e){}
+  return r}}catch(e){}
+/* (k)人気度80超の馬の引退が同じ年に重なる: 2頭目から -30/頭 */
+function fameStarRetire129(h){
+ try{
+  if(!h||!ensureFame142())return;
+  const pop=ensurePopV12(h);if(!(pop>80))return;
+  const F=fameStore142();
+  if(!F.starRet129||F.starRet129.y!=S.y)F.starRet129={y:S.y,n:0};
+  F.starRet129.n++;
+  if(F.starRet129.n>=2)
+   famePenalty129(playerFarm142(),30,'同じ年に看板馬の引退が重なったこと')}catch(e){}}
+try{
+ const roPrev129=window.retireOwn;
+ if(typeof roPrev129=='function')window.retireOwn=function(i){
+  const h=(typeof S!='undefined'&&S&&S.hs)?S.hs[i]:null;
+  const r=roPrev129.apply(this,arguments);
+  try{if(h&&!(S.hs||[]).includes(h))fameStarRetire129(h)}catch(e){}
+  return r}}catch(e){}
+try{
+ const dmrPrev129=window.doMeritRetire88;
+ if(typeof dmrPrev129=='function')window.doMeritRetire88=function(){
+  let h=null;
+  try{
+   const p=pendingMerit88;
+   if(p){const res=breedObj88(p.kind,p.mode,p.key);if(res)h=res.h}}catch(e){}
+  const r=dmrPrev129.apply(this,arguments);
+  try{
+   if(h&&(S.meritHorses||[]).includes(h))fameStarRetire129(h)}catch(e){}
+  return r}}catch(e){}
 
 /* ---------- 5. 来場者数の見直し ---------- */
 const tourismCalcPrev142=tourismCalcV12;
@@ -47421,7 +47747,7 @@ function fameBoardHtml142(){
  const farmPairs=pairHtml('farmRel',r=>`${esc(r.a)} × ${esc(r.b)}`);
  const npcPairs=pairHtml('npcRel',r=>`${esc(personName142(r.a))} × ${esc(personName142(r.b))}`);
  return `<div class="c" id="fameBoard142"><b>牧場の知名度ランキング</b>
- <small>知名度に上限はありません。レースの出走・勝利(重賞ほど大きい)、自家生産馬の活躍、年度表彰、人気引退馬の保有で上がり、活動が止まると少しずつ下がります。知名度が高いほど観光客が訪れやすくなります。</small>
+ <small>知名度に上限はありません。レースの出走・勝利(重賞ほど大きい)、自家生産馬の活躍、年度表彰、人気引退馬の保有、レコード更新や殿堂入りでも上がり、活動が止まると少しずつ下がるほか、1番人気の大敗や看板馬の売却・死亡などでも下がります(理由はニュースに残ります)。知名度が高いほど観光客が訪れやすくなります。</small>
  <div class="flist142">${rankHtml}</div>
  <b>牧場・人の関係図</b>
  <small>中心の牧場を選ぶと、その牧場と関係の深い牧場が表示されます。紫の線は因縁、青の線は友好です。周りの牧場を押すと中心が移ります。</small>
@@ -47475,7 +47801,7 @@ try{
  const mc=(typeof GLOSSARY46!='undefined'?GLOSSARY46:[]).find(([c])=>c=='経営・取引');
  if(mc){
   if(!mc[1].some(([t])=>t=='牧場の知名度'))
-   mc[1].push(['牧場の知名度','全ての牧場が持つ評判の蓄積で、上限はありません。レースに出走すると少し、勝つと大きく(重賞やG1ほど大きい)上がり、自家生産馬が活躍すると生産牧場にも入ります。年度表彰や人気引退馬の保有でも溜まりますが、出走も生産も止まると少しずつ減っていきます。知名度が高いほど観光客が訪れやすくなります。表示は称号(無名・知る人ぞ知る・地域の顔・全国区・名門・一流牧場・超名門・伝説的牧場の8段階)＋数値＋全牧場の中での順位で、概要の基本情報やライバルタブで確認できます']);
+   mc[1].push(['牧場の知名度','全ての牧場が持つ評判の蓄積で、上限はありません。レースに出走すると+1.5、勝つと大きく(G1勝ち+200、G2+140、G3+100、OP+40、一般+20など)上がり、自家生産馬が活躍すると生産牧場にも入ります。レコード更新(+75)、殿堂入り(+150、自家生産なら+250)、ライン確立(+150)、偉業の初回達成(+50、無敗の三冠は+150)、年度表彰(部門+60、年度代表馬+150)、人気引退馬の保有でも溜まります。逆に、1番人気の大敗(-20)、重賞で全頭着外(G1は-40、その他-15)、ファン投票上位馬の着外(-30)、連敗の節目、人気馬の売却(-(人気度-50))・手術(-20)・死亡(-80、殿堂馬は-150)、看板馬の引退の重なり、資金マイナス、観光の見どころ不足、活動が止まった時の減衰(週0.4%、出走なしが続くと最大2.0%)などでも下がります。固定のマイナスは1週間に知名度の2%(最低20)までで、知名度100未満では下がらず、300未満では半分になります。下がった時は理由がニュースに残ります。知名度が高いほど観光客が訪れやすくなります(倍率は知名度1,500で0.625、10,000で約0.9までゆっくり上がります)。表示は称号(無名・知る人ぞ知る100・地域の顔300・全国区600・有名牧場1,000・名門1,800・一流牧場3,000・超名門4,500・歴史的名門6,500・伝説的牧場9,000の10段階)＋数値＋全牧場の中での順位で、概要の基本情報やライバルタブで確認できます']);
   if(!mc[1].some(([t])=>t=='牧場・人の関係性'))
    mc[1].push(['牧場・人の関係性','牧場同士、人同士の因縁と友好です。同じレースで1・2着を争うと因縁が深まり、同じ舞台に出続けると友好も育ちます。オーナー同士や騎手とオーナーの関係も連動し、NPC同士の関係も週ごとに少しずつ動きます。ライバルタブの「牧場・人の関係図」で確認できます'])}}catch(e){}
 function applyVer142(){
@@ -47515,8 +47841,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.128.15';
+const VERSION_V143='0.129.0';
 const CHANGELOG_V143=[
+{v:'0.129.0',items:['牧場の知名度の仕組みを大きく作り替えました。増え方が約5倍の物差しになり(出走+1.5、G1勝ち+200、G2+140、G3+100、OP+40、一般+20、表彰は部門+60・年度代表馬+150)、称号は10段階(無名／知る人ぞ知る100／地域の顔300／全国区600／有名牧場1,000／名門1,800／一流牧場3,000／超名門4,500／歴史的名門6,500／伝説的牧場9,000)になりました。レコード更新(+75)、殿堂入り(+150、自家生産の殿堂馬は+250)、ライン確立(+150)、偉業の初回達成(+50、無敗の三冠は+150)でも上がるようになりました','来場者への知名度の効き方がゆっくりになり(知名度1,500で倍率0.625、4,500で約0.81、10,000で約0.9)、何年もかけて育てる長期目標になりました。下がり方も増え、1番人気の大敗、重賞で全頭着外、ファン投票上位馬の着外、連敗の節目、人気馬の売却・手術・死亡、看板馬の引退の重なり、資金マイナス、観光の見どころ不足、重賞に出走しない月や表彰ゼロ年などで下がります(1週間の下げ幅には上限があり、知名度100未満では下がりません。下がった理由はニュースに残ります)。既存セーブの知名度は6倍に換算して引き継ぐため、称号が下がることはありません']},
 {v:'0.128.15',items:['結果確定画面の「次のレースへ」ボタンの表記をそろえました。次のレースが土曜や日曜など次の曜日のレースで、そのレースが抽選から始まる場合、これまではボタンが「次の抽選へ」や「抽選へ」になっていましたが、「土曜のレースへ」「日曜のレースへ」と、その曜日のレースへ進む表記に統一しました。同じ曜日の中で次に抽選レースが残っている場合は、これまでどおり「次の抽選へ」と表示されます。ボタンを押したときの動き・抽選そのもの・数値・セーブ形式は変わりません']},
 {v:'0.128.14',items:['グッズの売れ方を見直しました。これまでは人気度55以上の馬のグッズしか売れなかったため、人気度35〜54の馬しかいない牧場では、来場者が来てロッジの宿泊客もいるのにグッズ売上だけ0になっていました。人気度ごとに段階的に売れるようにし、35〜44は定番の安いグッズ（1,000円以下）2〜3種を少なめに、45〜54は中価格帯（1,800円以下）まで3〜4種、55〜64は従来どおり4〜6種、65〜74は5〜7種で回転率が少し上がり、75以上は高額グッズ（2,200円以上）を必ず含む6〜7種で回転率がさらに上がります。来場者がいて人気度35超の馬がいる週は、グッズ売上が必ず立つようになりました。対象が人気度の上位5頭までなのは従来どおりで、「人気馬」の呼び方（人気度55以上）も変わりません','ロッジの宿泊客数をならしました。これまでは来場者数の変化がそのまま宿泊客数に跳ね返り、週ごとに大きく増減していました。目標の水準へ少しずつ寄っていく方式に変えたため、週の増減はなだらかになります（同じ条件の52週シミュレーションで、週の変化量は平均約2.8人→約1.0人、最大10人→5人。52週の宿泊客数・宿泊収入の合計は従来とほぼ同じです）。ロッジの定員・宿泊単価・建設費・維持費は変わりません']},
 {v:'0.128.13',items:['常時即決市場を見直しました。①地方の常時即決市場に、セールと同じ地方の差（競走馬と1歳馬の全能力−8、価格は地方の相場×0.35）が入っていなかった問題を直しました。地方の3歳競走馬の平均能力は約58→約50、平均価格は約8,800万円→約1,900万円になります。②常時即決市場の2歳競走馬にも、セールと同じ年齢の割り引き（全能力−12）を入れました。中央の2歳の平均能力は約58→約46になり、平均72クラスの2歳は出なくなります。地方の2歳は地方の差と割り引きの両方が効き、平均約38になります。繁殖牝馬の価格にはもともと地方の相場（評価額の計算で×0.55）が適用されているため、繁殖牝馬は変更していません。品揃えは週ごとに入れ替わるため、今週並んでいる馬はそのままで、来週の品揃えから適用されます。セールと月替わり市場は変わりません。']},
@@ -47768,7 +48095,7 @@ function fameRankPage143(){
   +`</div>`
   +achSubTabs143()
   +`<div class="c"><b>牧場の知名度ランキング</b>`
-  +`<small>知名度に上限はありません。レースの出走・勝利(重賞ほど大きい)、自家生産馬の活躍、年度表彰、人気引退馬の保有で上がり、活動が止まると少しずつ下がります。知名度が高いほど観光客が訪れやすくなります。</small>`
+  +`<small>知名度に上限はありません。レースの出走・勝利(重賞ほど大きい)、自家生産馬の活躍、年度表彰、人気引退馬の保有、レコード更新や殿堂入りでも上がり、活動が止まると少しずつ下がるほか、1番人気の大敗や看板馬の売却・死亡などでも下がります(理由はニュースに残ります)。知名度が高いほど観光客が訪れやすくなります。</small>`
   +`<div class="flist142">${rankHtml}</div></div>`}
 const mediaHtmlPrev143=mediaHtmlV12;
 mediaHtmlV12=function(){
@@ -48876,6 +49203,19 @@ if(!document.getElementById('style1284')){
  st1284.id='style1284';
  st1284.textContent='.dayTag1284{font-weight:700;white-space:nowrap}';
  document.head.appendChild(st1284)}
+/* v0.129.0 (c)売却ペナルティ用の最終actラッパー。
+   actは後段ブロックで何度も再代入されるため、最後の定義を包むのはここだけ */
+try{
+ const actFinal129=act;
+ act=function(a,i,j){
+  let h=null,pop=0;
+  if(a=='sell'&&typeof S!='undefined'&&S&&S.hs&&S.hs[i]){
+   h=S.hs[i];try{pop=ensurePopV12(h)}catch(e){}}
+  const r=actFinal129.apply(this,arguments);
+  try{
+   if(h&&pop>80&&ensureFame142()&&!(S.hs||[]).includes(h))
+    famePenalty129(playerFarm142(),Math.round(pop-50),`${h.n}を手放したこと`)}catch(e){}
+  return r}}catch(e){}
 </script>
 
 </body></html>
