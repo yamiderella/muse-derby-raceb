@@ -33202,27 +33202,30 @@ if(typeof confirmNamePrev79=='function'){
  window.confirmName70=function(){
   const t=(typeof nameTarget70!='undefined')?nameTarget70:null;
   const h=t?t.h:null,oldName=h?h.n:null;
-  const r=confirmNamePrev79.apply(this,arguments);
-  try{if(h&&oldName&&h.n&&h.n!==oldName){
-   addRenameNote79(oldName,h.n);save();
-   if(typeof tab!='undefined'&&tab==1)draw()}}catch(e){}
-  return r}}
+  try{
+   return confirmNamePrev79.apply(this,arguments);
+  }finally{
+   try{if(h&&oldName&&h.n&&h.n!==oldName){
+    addRenameNote79(oldName,h.n);save();
+    if(typeof tab!='undefined'&&tab==1)draw()}}catch(e){}}}}
 const autoNamePrev79=autoName71;
 autoName71=function(h){
  const oldName=h?h.n:null;
- const r=autoNamePrev79.apply(this,arguments);
- try{if(r&&h&&oldName&&h.n&&h.n!==oldName){
-  addRenameNote79(oldName,h.n);save()}}catch(e){}
- return r};
+ try{
+  return autoNamePrev79.apply(this,arguments);
+ }finally{
+  try{if(h&&oldName&&h.n&&h.n!==oldName){
+   addRenameNote79(oldName,h.n);save()}}catch(e){}}};
 const nameFoalPrev79=window.nameFoal41;
 if(typeof nameFoalPrev79=='function'){
  window.nameFoal41=function(mode,idx){
   let f=null,oldName=null;
   try{f=debutFoals41(mode)[idx];if(f)oldName=f.n}catch(e){}
-  const r=nameFoalPrev79.apply(this,arguments);
-  try{if(f&&oldName&&f.n&&f.n!==oldName&&f.named41){
-   addRenameNote79(oldName,f.n);save()}}catch(e){}
-  return r}}
+  try{
+   return nameFoalPrev79.apply(this,arguments);
+  }finally{
+   try{if(f&&oldName&&f.n&&f.n!==oldName&&f.named41){
+    addRenameNote79(oldName,f.n);save()}}catch(e){}}}}
 function renameNotesHtml79(){
  const arr=renameNotes79().filter(n=>n&&n.aw<=absWeek()
   &&(n.aw==absWeek()||!n.seen82));
@@ -39545,9 +39548,11 @@ if(!arr.length)return'';
 function markRenameShown114(app){
 try{
 if(!app||!app.querySelector('.renameNote79'))return;
+if(!renameNotesHtml79())return;
 let changed=0;
 (S.renameNotes79||[]).forEach(n=>{
-if(n&&n.aw<=absWeek()&&n.shown114!=absWeek()){
+if(n&&n.aw<=absWeek()&&n.shown114!=absWeek()
+&&(n.aw==absWeek()||!n.shown114||n.shown114==absWeek())){
 n.shown114=absWeek();changed=1}});
 if(changed)save()}catch(e){}}
 if(typeof evalRecords58=='function'){
@@ -44762,8 +44767,9 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.128.10';
+const VERSION_V141='0.128.11';
 const CHANGELOG_V141=[
+{v:'0.128.11',items:['「改名のお知らせ」ボックスが表示されないことがある不具合を直しました。名付けの確定処理の最後で画面の再描画が失敗すると、名前は変わってもお知らせの記録だけが消えてしまう作りになっていたため、再描画の成否に関係なく記録が残るようにしました。直接取引・セール落札・自動名付け・年末の名付けの全てが対象です。あわせて、週が替わる際の描画タイミングで「表示済み」の印が誤って付いて、お知らせが翌週まで残ってしまうことがある問題も直しました。表示場所（牧場タブの競走馬欄の上）と表示期間（名付けた週の間）は変わりません。']},
 {v:'0.128.10',items:['セールに出る2歳競走馬の能力を割り引きました（全能力−12相当）。2歳馬は今の実力ではなく将来性で見る形になり、能力に連動して価格も下がります。既存セーブで表示中のセールカタログの2歳馬にも、読み込み時に同じ割り引きと価格の再計算を適用します（売却済みの馬は変わりません）。']},
 {v:'0.128.9',items:['ライバル牧場の所有頭数が基本の15頭より増えたときに仮名で置かれていた「○○ニセイ」の馬を、競走馬プールから決定的に選んだ通常名で置くようにしました。牧場と増分の順番から名前が再現され、表示と実体で必ず同じ名前になり、同じ牧場内では増分40頭ぶんまで重複しません。能力・年齢・性別・馬場・頭数と増減の仕様は一切変わりません。既存セーブで「ニセイ」名で記録されていた賞金と、保存されている該当馬の名前は、読み込み時に新しい名前へ付け替えます（能力の種は変更しません）。']},
 {v:'0.128.8',items:['名前プールの3種別（種牡馬・繁殖牝馬・競走馬）を中央ライバル・地方の両方で190種から300種に増やしました。競走馬は前版で調整した45語の復元と新規65語、種牡馬・繁殖牝馬は各種に新規110語を追加しています。種別ごとの語の系統は維持し、追加語は既存の全名前プールと重ならないよう選んでいます。1牧場あたりの名前の種類は種別ごとに300種、全24牧場では種別ごとに7,200通りになります。新しく生成される馬から適用され、既存の馬の名前・能力・セーブ形式は変わりません']},
@@ -47384,8 +47390,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.128.10';
+const VERSION_V143='0.128.11';
 const CHANGELOG_V143=[
+{v:'0.128.11',items:['「改名のお知らせ」ボックスが表示されないことがある不具合を直しました。名付けの確定処理の最後で画面の再描画が失敗すると、名前は変わってもお知らせの記録だけが消えてしまう作りになっていたため、再描画の成否に関係なく記録が残るようにしました。直接取引・セール落札・自動名付け・年末の名付けの全てが対象です。あわせて、週が替わる際の描画タイミングで「表示済み」の印が誤って付いて、お知らせが翌週まで残ってしまうことがある問題も直しました。表示場所（牧場タブの競走馬欄の上）と表示期間（名付けた週の間）は変わりません。']},
 {v:'0.128.10',items:['セールに出る2歳競走馬の能力を割り引きました（全能力−12相当）。2歳馬は今の実力ではなく将来性で見る形になり、能力に連動して価格も下がります。既存セーブで表示中のセールカタログの2歳馬にも、読み込み時に同じ割り引きと価格の再計算を適用します（売却済みの馬は変わりません）。']},
 {v:'0.128.9',items:['ライバル牧場の所有頭数が基本の15頭より増えたときに仮名で置かれていた「○○ニセイ」の馬を、競走馬プールから決定的に選んだ通常名で置くようにしました。牧場と増分の順番から名前が再現され、表示と実体で必ず同じ名前になり、同じ牧場内では増分40頭ぶんまで重複しません。能力・年齢・性別・馬場・頭数と増減の仕様は一切変わりません。既存セーブで「ニセイ」名で記録されていた賞金と、保存されている該当馬の名前は、読み込み時に新しい名前へ付け替えます（能力の種は変更しません）。']},
  ['0.128.8','名前プール3種別300種化です。中央ライバル（genRivalHorse）と地方（genLocalHorse）の種牡馬・繁殖牝馬・競走馬の接尾プールを各種190種から300種へ広げました。競走馬はWD60語＋連結語彙240語（v0.128.7で連結側から外した45語を復元＋新規65語）、種牡馬・繁殖牝馬は各リストへ新規110語を追加。追加は各リスト末尾への append のみで既存語の語・並びは不変、追加語は既存の全名前プール（NA・NB・NAME_PRE56・NAME_SUF56・名詞プール・PRE・LOCAL_PREFIX・WD・両生成器の全リスト）と重複しないことを全数確認済みです。種別ごとの系統（種牡馬=王・武器・神・英雄など／繁殖牝馬=女王・花・女神など／競走馬=自然・天候・地形・宝石など）は維持しています。名前空間は1牧場あたり種別ごとに300種、全24牧場で種別ごとに7,200通りです。なお地方の接頭LOCAL_PREFIXは生成では牧場番号で先頭24種が割り当たる仕様のため、組み合わせは中央と同じ物差し（24牧場×300種）で数えています。既存の馬の名前・能力（nameSeed41）・セーブ形式は不変で、新規生成分からのみ適用されます'],
