@@ -3071,11 +3071,12 @@ function saleHorse(sale,i){
  const kind=kindCode=='mare'?'mare':kindCode=='stud'?'stud':kindCode=='foal1'?'foal':'race';
  const age=kindCode=='foal1'?1:kindCode=='race2'?2:kindCode=='race3'?3:kind=='mare'?5+I(0,9):5+I(0,10);
  const q=I(sale.q[0],sale.q[1])-(isLocal()?8:0);
- const h=horse(age,Math.max(25,q-8));fill(h);
+ const qs=kindCode=='race2'?Math.max(20,q-12):q;
+ const h=horse(age,Math.max(25,qs-8));fill(h);
  h.kind=kind;h.sex=kind=='mare'?'牝':kind=='stud'?'牡':(Math.random()<.5?'牡':'牝');
  h.surf=isLocal()?'ダ':(Math.random()<.75?'芝':'ダ');
  h.bym=curYM()-age*12;h.byd=I(1,28);h.age=age;h.run=0;h.win=0;h.cl=0;h.ft=0;h.done=0;
- STAT.forEach(([k])=>h[k]=clampStat(q+I(-8,8)));
+ STAT.forEach(([k])=>h[k]=clampStat(qs+I(-8,8)));
  const ratio=Math.max(0,Math.min(1,(avg9(h)-sale.q[0])/Math.max(1,sale.q[1]-sale.q[0])));
  let price=sale.price[0]+(sale.price[1]-sale.price[0])*Math.pow(ratio,1.6)*R(.8,1.25);
  if(isLocal())price*=0.35;
@@ -3083,6 +3084,7 @@ function saleHorse(sale,i){
  h.popular=avg9(h)>=sale.q[1]-6?1:0;
  if(h.popular)h.salePrice=Math.round(h.salePrice*1.2/10)*10; // 人気馬は競り合いで価格上昇
  h.sold=0;h.buyer='';
+ if(kindCode=='race2')h.youngSale1290=1;
  h.id='cat-'+sale.id+'-'+i+'-'+I(0,99999999);
  return h}
 function ensureSaleCatalog(){
@@ -14070,12 +14072,34 @@ function migrateNisei1289(){
   });
  }catch(e){}
  return changed}
+function migrateSaleYoung1290(){
+ if(!S||!S.me)return false;
+ let changed=false;
+ try{
+  packModesV12().forEach(mode=>{
+   const ss=packField(mode,'saleState');
+   if(!ss||!Array.isArray(ss.items))return;
+   const sale=(typeof SALES!=='undefined'?SALES:[]).find(s=>s.id==ss.saleId);
+   ss.items.forEach(h=>{
+    if(!h||h.kind!='race'||h.age!=2||h.sold||h.youngSale1290)return;
+    STAT.forEach(([k])=>{if(typeof h[k]=='number')h[k]=Math.max(1,h[k]-12)});
+    if(sale){
+     const ratio=Math.max(0,Math.min(1,(avg9(h)-sale.q[0])/Math.max(1,sale.q[1]-sale.q[0])));
+     let price=sale.price[0]+(sale.price[1]-sale.price[0])*Math.pow(ratio,1.6)*R(.8,1.25);
+     if(mode=='local')price*=0.35;
+     h.salePrice=Math.max(100,Math.round(price/10)*10);
+     h.popular=avg9(h)>=sale.q[1]-6?1:0;
+     if(h.popular)h.salePrice=Math.round(h.salePrice*1.2/10)*10}
+    h.youngSale1290=1;changed=true})});
+ }catch(e){}
+ return changed}
 const drawPrevV28=draw;
 draw=()=>{
  if(migrateFinance28())save();
  if(migrateFinance1214())save();
  if(migrateYearSuffix1221())save();
  if(migrateNisei1289())save();
+ if(migrateSaleYoung1290())save();
  drawPrevV28();
  postDraw28()};
 
@@ -44738,8 +44762,9 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.128.9';
+const VERSION_V141='0.128.10';
 const CHANGELOG_V141=[
+{v:'0.128.10',items:['セールに出る2歳競走馬の能力を割り引きました（全能力−12相当）。2歳馬は今の実力ではなく将来性で見る形になり、能力に連動して価格も下がります。既存セーブで表示中のセールカタログの2歳馬にも、読み込み時に同じ割り引きと価格の再計算を適用します（売却済みの馬は変わりません）。']},
 {v:'0.128.9',items:['ライバル牧場の所有頭数が基本の15頭より増えたときに仮名で置かれていた「○○ニセイ」の馬を、競走馬プールから決定的に選んだ通常名で置くようにしました。牧場と増分の順番から名前が再現され、表示と実体で必ず同じ名前になり、同じ牧場内では増分40頭ぶんまで重複しません。能力・年齢・性別・馬場・頭数と増減の仕様は一切変わりません。既存セーブで「ニセイ」名で記録されていた賞金と、保存されている該当馬の名前は、読み込み時に新しい名前へ付け替えます（能力の種は変更しません）。']},
 {v:'0.128.8',items:['名前プールの3種別（種牡馬・繁殖牝馬・競走馬）を中央ライバル・地方の両方で190種から300種に増やしました。競走馬は前版で調整した45語の復元と新規65語、種牡馬・繁殖牝馬は各種に新規110語を追加しています。種別ごとの語の系統は維持し、追加語は既存の全名前プールと重ならないよう選んでいます。1牧場あたりの名前の種類は種別ごとに300種、全24牧場では種別ごとに7,200通りになります。新しく生成される馬から適用され、既存の馬の名前・能力・セーブ形式は変わりません']},
 {v:'0.128.7',items:['共有語彙WDを15語から60語に増やしました。WDはライバルの初期馬・補充馬・購入補充馬の名前や競走馬の名前プールの土台に使われている単語リストです。参照側の決め打ち（15で割る・0〜14から引く）をプールの長さに追随するよう整え、競走プールの総数190種は連結側の調整で維持しました。先頭15語と並びは変えていないため初期ライバル馬の名前割り当ては従来と一致し、既存の馬の名前・能力・セーブ形式は変わりません']},
@@ -47359,8 +47384,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.128.9';
+const VERSION_V143='0.128.10';
 const CHANGELOG_V143=[
+{v:'0.128.10',items:['セールに出る2歳競走馬の能力を割り引きました（全能力−12相当）。2歳馬は今の実力ではなく将来性で見る形になり、能力に連動して価格も下がります。既存セーブで表示中のセールカタログの2歳馬にも、読み込み時に同じ割り引きと価格の再計算を適用します（売却済みの馬は変わりません）。']},
 {v:'0.128.9',items:['ライバル牧場の所有頭数が基本の15頭より増えたときに仮名で置かれていた「○○ニセイ」の馬を、競走馬プールから決定的に選んだ通常名で置くようにしました。牧場と増分の順番から名前が再現され、表示と実体で必ず同じ名前になり、同じ牧場内では増分40頭ぶんまで重複しません。能力・年齢・性別・馬場・頭数と増減の仕様は一切変わりません。既存セーブで「ニセイ」名で記録されていた賞金と、保存されている該当馬の名前は、読み込み時に新しい名前へ付け替えます（能力の種は変更しません）。']},
  ['0.128.8','名前プール3種別300種化です。中央ライバル（genRivalHorse）と地方（genLocalHorse）の種牡馬・繁殖牝馬・競走馬の接尾プールを各種190種から300種へ広げました。競走馬はWD60語＋連結語彙240語（v0.128.7で連結側から外した45語を復元＋新規65語）、種牡馬・繁殖牝馬は各リストへ新規110語を追加。追加は各リスト末尾への append のみで既存語の語・並びは不変、追加語は既存の全名前プール（NA・NB・NAME_PRE56・NAME_SUF56・名詞プール・PRE・LOCAL_PREFIX・WD・両生成器の全リスト）と重複しないことを全数確認済みです。種別ごとの系統（種牡馬=王・武器・神・英雄など／繁殖牝馬=女王・花・女神など／競走馬=自然・天候・地形・宝石など）は維持しています。名前空間は1牧場あたり種別ごとに300種、全24牧場で種別ごとに7,200通りです。なお地方の接頭LOCAL_PREFIXは生成では牧場番号で先頭24種が割り当たる仕様のため、組み合わせは中央と同じ物差し（24牧場×300種）で数えています。既存の馬の名前・能力（nameSeed41）・セーブ形式は不変で、新規生成分からのみ適用されます'],
 ['0.128.7','共有語彙WDの拡張です。WDはライバルの初期馬・補充馬（ニセイ含む）・購入補充馬の名前や、中央ライバルと地方の競走馬プールの土台に使われている15語の単語リストです。参照側の決め打ち（15で割る残り計算・0〜14から引く抽選）をプールの長さに追随するよう書き換えたうえで、WDを15語から60語へ増やしました。先頭15語と並び順は一切変えていないため、初期ライバル馬の連番割り当てのような決定的な名前生成は従来と完全一致します。競走プールはWDが増えたぶん連結する追加語彙を175語から130語へ調整し、総数190種（地方の組み合わせ38,000通り）は維持しました。幼駒の生成名は能力の種（nameSeed41）に取り込まれますが、既存セーブの馬の種は保存済みの値を使うため能力は変わりません。新規生成分からのみ適用され、既存の馬の名前・ゲーム内容・数値・セーブ形式は変わりません'],
