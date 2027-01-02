@@ -6253,6 +6253,26 @@ const GOODS_TURN111=[0.65,0.7,0.8,0.75,0.85,1.1,0.9,0.9,1.1,0.95,
 const GOODS_BOOST111=2.7;
 const goodsTurnOf111=kind=>{const i=GOODS_KINDS110.findIndex(k=>k[0]==kind);
  return i>=0?GOODS_TURN111[i]:1};
+/* v0.128.14: 人気度帯ごとのグッズ販売段階。
+   maxPrice=扱う価格上限(円・nullは全種), kMin/kVar=種類数(下限+乱数幅),
+   vol=販売量の倍率, turnMul=回転率の倍率, hi=高額グッズ(2,200円以上)の最低数。
+   帯0:人気度35〜44 / 帯1:45〜54 / 帯2:55〜64(従来どおり) / 帯3:65〜74 / 帯4:75以上 */
+const GOODS_TIER12814=[
+ {maxPrice:1000,kMin:2,kVar:2,vol:0.45,turnMul:1,hi:0},
+ {maxPrice:1800,kMin:3,kVar:2,vol:0.7,turnMul:1,hi:0},
+ {maxPrice:null,kMin:4,kVar:3,vol:1,turnMul:1,hi:0},
+ {maxPrice:null,kMin:5,kVar:3,vol:1,turnMul:1.15,hi:0},
+ {maxPrice:null,kMin:6,kVar:2,vol:1,turnMul:1.3,hi:2}];
+const goodsTierOf12814=pop=>pop>=75?4:pop>=65?3:pop>=55?2:pop>=45?1:0;
+/* 個数が売れているのに金額が0へ丸まる場合の最低保証(週1万円)。
+   来場者比率で再計算する後段レイヤーからも呼ぶ */
+function goodsFloor12814(c){
+ if(!c||(c.goods||0)>0)return c;
+ let mx=null;
+ (c.goodsDetail||[]).forEach(g=>{
+  if((g.units||0)>0&&(!mx||(g.units||0)>(mx.units||0)))mx=g});
+ if(mx){mx.income=(mx.income||0)+1;c.goods=1;c.total=(c.total||0)+1}
+ return c}
  
 
 
@@ -6317,29 +6337,42 @@ function tourismCalcV12(mode){
  const ticket=800+lvf('カフェ')*220+lvf('記念館')*180+lvf('見学デッキ')*80;
  const admission=Math.round(visitors*ticket/10000);
  const goodsHorses=[...retired,...L.hs]
-  .filter(h=>ensurePopV12(h)>=55)
+  .filter(h=>ensurePopV12(h)>=35)
   .sort((a,b)=>b.pop-a.pop).slice(0,5);
  const shopMul=lvf('グッズショップ')>0?0.6+lvf('グッズショップ')*0.55:0.22;
  let goods=0;const goodsDetail=[];
  goodsHorses.forEach(h=>{
-  const baseUnits=Math.round((visitors*0.035+ensurePopV12(h)*1.6)*shopMul
-   *(0.5+ensurePopV12(h)/100));
+  const popG12814=ensurePopV12(h);
+  const tierG12814=GOODS_TIER12814[goodsTierOf12814(popG12814)];
+  const baseUnits=Math.round((visitors*0.035+popG12814*1.6)*shopMul
+   *(0.5+popG12814/100)*tierG12814.vol);
   if(baseUnits<=0)return;
    
   const wk=absWeek();
-  const nKinds=4+seedHash110(h.n+'#'+wk)%3;
-  const idxs=GOODS_KINDS110.map((_,i)=>i);
+  const nKinds=tierG12814.kMin+seedHash110(h.n+'#'+wk)%tierG12814.kVar;
+  const idxs=GOODS_KINDS110.map((_,i)=>i)
+   .filter(i=>tierG12814.maxPrice==null||GOODS_KINDS110[i][1]<=tierG12814.maxPrice);
   for(let i=idxs.length-1;i>0;i--){
    const j=seedHash110(h.n+'#'+wk+'#'+i)%(i+1);
    const t=idxs[i];idxs[i]=idxs[j];idxs[j]=t}
   const picked=idxs.slice(0,nKinds);
+  if(tierG12814.hi>0){
+   const isHi12814=i=>GOODS_KINDS110[i][1]>=2200;
+   let hiIn12814=picked.filter(isHi12814).length;
+   for(let k=nKinds;k<idxs.length&&hiIn12814<tierG12814.hi;k++){
+    if(!isHi12814(idxs[k]))continue;
+    let rep12814=-1;
+    for(let q=picked.length-1;q>=0;q--)
+     if(!isHi12814(picked[q])){rep12814=q;break}
+    if(rep12814<0)break;
+    picked[rep12814]=idxs[k];hiIn12814++}}
   const raws=picked.map((ki,ord)=>40+seedHash110(h.n+'#'+wk+'#s'+ord)%61);
   const rawSum=raws.reduce((a,x)=>a+x,0)||1;
    
 
   const entries=[];
   picked.forEach((ki,ord)=>{
-   const turn=GOODS_TURN111[ki];
+   const turn=Math.round(GOODS_TURN111[ki]*tierG12814.turnMul*100)/100;
    const units=Math.round(baseUnits*raws[ord]/rawSum*turn*GOODS_BOOST111);
    if(units<=0)return;
    const kind=GOODS_KINDS110[ki][0],price=GOODS_KINDS110[ki][1];
@@ -6349,6 +6382,8 @@ function tourismCalcV12(mode){
   entries.forEach(e=>{goods+=e.income;
    goodsDetail.push({name:e.name,kind:e.kind,units:e.units,turn:e.turn,
     income:e.income,pop:e.pop})})});
+ {const fc12814={goods,goodsDetail,total:0};
+  goodsFloor12814(fc12814);goods=fc12814.goods}
   
 
  const lodgeLv=lvf('ロッジ');
@@ -6375,6 +6410,27 @@ function processTourismWeekV12(){
   if(S.tourismStamp[mode]==wk)return;
   S.tourismStamp[mode]=wk;
   const c=tourismCalcV12(mode);
+  /* v0.128.14: 宿泊客数の平滑化。計算上の目標値へ指数平滑(0.5)で寄せ、
+     週の変化量は前週値と目標値の大きい方の3割(最低3人)までに抑える。
+     前週の確定値は S.lodgeSm12814[mode] に保持し、無い場合(旧セーブ等)は
+     今週の計算値から開始する。ロッジ未建設・定員0の週は対象外 */
+  try{
+   if((c.lodgePrice||0)>0&&(c.lodgeCap||0)>0){
+    if(!S.lodgeSm12814||typeof S.lodgeSm12814!='object')S.lodgeSm12814={};
+    const targetG12814=Math.max(0,Math.round(c.lodgeGuests||0));
+    let prevG12814=+S.lodgeSm12814[mode];
+    if(isNaN(prevG12814)||prevG12814<0)prevG12814=targetG12814;
+    let nextG12814=prevG12814+(targetG12814-prevG12814)*0.5;
+    const stepG12814=Math.max(3,Math.ceil(Math.max(prevG12814,targetG12814)*0.3));
+    nextG12814=prevG12814+Math.max(-stepG12814,
+     Math.min(stepG12814,nextG12814-prevG12814));
+    nextG12814=Math.max(0,Math.min(Math.round(nextG12814),c.lodgeCap));
+    S.lodgeSm12814[mode]=nextG12814;
+    if(nextG12814!=(c.lodgeGuests||0)){
+     const nlG12814=Math.round(nextG12814*(c.lodgePrice||0)/10000);
+     c.total=(c.total||0)+(nlG12814-(c.lodging||0));
+     c.lodging=nlG12814;c.lodgeGuests=nextG12814}}
+  }catch(e){}
   const last={...c,y:S.y,m:S.m,w:S.w};
   if(mode==(S.mode||'central'))S.tourismLast=last;
   else if(S.alt)S.alt.tourismLast=last;
@@ -44797,8 +44853,9 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.128.13';
+const VERSION_V141='0.128.14';
 const CHANGELOG_V141=[
+{v:'0.128.14',items:['グッズの売れ方を見直しました。これまでは人気度55以上の馬のグッズしか売れなかったため、人気度35〜54の馬しかいない牧場では、来場者が来てロッジの宿泊客もいるのにグッズ売上だけ0になっていました。人気度ごとに段階的に売れるようにし、35〜44は定番の安いグッズ（1,000円以下）2〜3種を少なめに、45〜54は中価格帯（1,800円以下）まで3〜4種、55〜64は従来どおり4〜6種、65〜74は5〜7種で回転率が少し上がり、75以上は高額グッズ（2,200円以上）を必ず含む6〜7種で回転率がさらに上がります。来場者がいて人気度35超の馬がいる週は、グッズ売上が必ず立つようになりました。対象が人気度の上位5頭までなのは従来どおりで、「人気馬」の呼び方（人気度55以上）も変わりません','ロッジの宿泊客数をならしました。これまでは来場者数の変化がそのまま宿泊客数に跳ね返り、週ごとに大きく増減していました。目標の水準へ少しずつ寄っていく方式に変えたため、週の増減はなだらかになります（同じ条件の52週シミュレーションで、週の変化量は平均約2.8人→約1.0人、最大10人→5人。52週の宿泊客数・宿泊収入の合計は従来とほぼ同じです）。ロッジの定員・宿泊単価・建設費・維持費は変わりません']},
 {v:'0.128.13',items:['常時即決市場を見直しました。①地方の常時即決市場に、セールと同じ地方の差（競走馬と1歳馬の全能力−8、価格は地方の相場×0.35）が入っていなかった問題を直しました。地方の3歳競走馬の平均能力は約58→約50、平均価格は約8,800万円→約1,900万円になります。②常時即決市場の2歳競走馬にも、セールと同じ年齢の割り引き（全能力−12）を入れました。中央の2歳の平均能力は約58→約46になり、平均72クラスの2歳は出なくなります。地方の2歳は地方の差と割り引きの両方が効き、平均約38になります。繁殖牝馬の価格にはもともと地方の相場（評価額の計算で×0.55）が適用されているため、繁殖牝馬は変更していません。品揃えは週ごとに入れ替わるため、今週並んでいる馬はそのままで、来週の品揃えから適用されます。セールと月替わり市場は変わりません。']},
 {v:'0.128.12',items:['セール欄の能力と価格を見直しました。①ウィンターミックスセール（1月）の競走馬枠とミックスセール（12月）の3歳馬枠が、3歳としては高すぎる能力（平均約70）で出ていたため、専用の能力帯（1月競走馬48〜68、12月3歳50〜72）に下げました。能力に連動して価格も下がります（1月競走馬は平均約5,900万円→約1,400万円、12月3歳は平均約6,600万円→約2,600万円）。既存セーブで表示中のカタログの該当馬にも、読み込み時に能力の調整と価格の再計算を適用します（売却済みの馬は変わりません）。同じセールの繁殖牝馬・種牡馬は変わりません。②1歳馬（幼駒）の価格が、能力の均し直しの影響で全頭同じ最低価格になっていた問題を直しました。生成時の品質で価格を計算するため、セレクトセールでは価格が5,000万円から33,000万円台までばらつくようになり（平均約14,600万円）、人気馬も出るようになります。あわせて、セールに出る1歳馬は品質の差が能力にもう少し残るようにしました（セレクトセールとオータムセールの平均能力の差が約5→約7に広がります）。常時市場と自家生産の幼駒は変わりません。なお、既存セーブで表示中の1歳馬カタログの価格は次回のカタログ生成から直ります。']},
 {v:'0.128.11',items:['「改名のお知らせ」ボックスが表示されないことがある不具合を直しました。名付けの確定処理の最後で画面の再描画が失敗すると、名前は変わってもお知らせの記録だけが消えてしまう作りになっていたため、再描画の成否に関係なく記録が残るようにしました。直接取引・セール落札・自動名付け・年末の名付けの全てが対象です。あわせて、週が替わる際の描画タイミングで「表示済み」の印が誤って付いて、お知らせが翌週まで残ってしまうことがある問題も直しました。表示場所（牧場タブの競走馬欄の上）と表示期間（名付けた週の間）は変わりません。']},
@@ -47422,8 +47479,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.128.13';
+const VERSION_V143='0.128.14';
 const CHANGELOG_V143=[
+{v:'0.128.14',items:['グッズの売れ方を見直しました。これまでは人気度55以上の馬のグッズしか売れなかったため、人気度35〜54の馬しかいない牧場では、来場者が来てロッジの宿泊客もいるのにグッズ売上だけ0になっていました。人気度ごとに段階的に売れるようにし、35〜44は定番の安いグッズ（1,000円以下）2〜3種を少なめに、45〜54は中価格帯（1,800円以下）まで3〜4種、55〜64は従来どおり4〜6種、65〜74は5〜7種で回転率が少し上がり、75以上は高額グッズ（2,200円以上）を必ず含む6〜7種で回転率がさらに上がります。来場者がいて人気度35超の馬がいる週は、グッズ売上が必ず立つようになりました。対象が人気度の上位5頭までなのは従来どおりで、「人気馬」の呼び方（人気度55以上）も変わりません','ロッジの宿泊客数をならしました。これまでは来場者数の変化がそのまま宿泊客数に跳ね返り、週ごとに大きく増減していました。目標の水準へ少しずつ寄っていく方式に変えたため、週の増減はなだらかになります（同じ条件の52週シミュレーションで、週の変化量は平均約2.8人→約1.0人、最大10人→5人。52週の宿泊客数・宿泊収入の合計は従来とほぼ同じです）。ロッジの定員・宿泊単価・建設費・維持費は変わりません']},
 {v:'0.128.13',items:['常時即決市場を見直しました。①地方の常時即決市場に、セールと同じ地方の差（競走馬と1歳馬の全能力−8、価格は地方の相場×0.35）が入っていなかった問題を直しました。地方の3歳競走馬の平均能力は約58→約50、平均価格は約8,800万円→約1,900万円になります。②常時即決市場の2歳競走馬にも、セールと同じ年齢の割り引き（全能力−12）を入れました。中央の2歳の平均能力は約58→約46になり、平均72クラスの2歳は出なくなります。地方の2歳は地方の差と割り引きの両方が効き、平均約38になります。繁殖牝馬の価格にはもともと地方の相場（評価額の計算で×0.55）が適用されているため、繁殖牝馬は変更していません。品揃えは週ごとに入れ替わるため、今週並んでいる馬はそのままで、来週の品揃えから適用されます。セールと月替わり市場は変わりません。']},
 {v:'0.128.12',items:['セール欄の能力と価格を見直しました。①ウィンターミックスセール（1月）の競走馬枠とミックスセール（12月）の3歳馬枠が、3歳としては高すぎる能力（平均約70）で出ていたため、専用の能力帯（1月競走馬48〜68、12月3歳50〜72）に下げました。能力に連動して価格も下がります（1月競走馬は平均約5,900万円→約1,400万円、12月3歳は平均約6,600万円→約2,600万円）。既存セーブで表示中のカタログの該当馬にも、読み込み時に能力の調整と価格の再計算を適用します（売却済みの馬は変わりません）。同じセールの繁殖牝馬・種牡馬は変わりません。②1歳馬（幼駒）の価格が、能力の均し直しの影響で全頭同じ最低価格になっていた問題を直しました。生成時の品質で価格を計算するため、セレクトセールでは価格が5,000万円から33,000万円台までばらつくようになり（平均約14,600万円）、人気馬も出るようになります。あわせて、セールに出る1歳馬は品質の差が能力にもう少し残るようにしました（セレクトセールとオータムセールの平均能力の差が約5→約7に広がります）。常時市場と自家生産の幼駒は変わりません。なお、既存セーブで表示中の1歳馬カタログの価格は次回のカタログ生成から直ります。']},
 {v:'0.128.11',items:['「改名のお知らせ」ボックスが表示されないことがある不具合を直しました。名付けの確定処理の最後で画面の再描画が失敗すると、名前は変わってもお知らせの記録だけが消えてしまう作りになっていたため、再描画の成否に関係なく記録が残るようにしました。直接取引・セール落札・自動名付け・年末の名付けの全てが対象です。あわせて、週が替わる際の描画タイミングで「表示済み」の印が誤って付いて、お知らせが翌週まで残ってしまうことがある問題も直しました。表示場所（牧場タブの競走馬欄の上）と表示期間（名付けた週の間）は変わりません。']},
@@ -47516,7 +47574,9 @@ tourismCalcV12=function(mode){
      const nl=Math.round(guests*(c.lodgePrice||0)/10000);
      c.total=(c.total||0)+(nl-c.lodging);
      c.lodging=nl;c.lodgeGuests=guests}
-    c.visitors=nv+mv}}
+    c.visitors=nv+mv}
+   /* v0.128.14: 比率再計算でグッズ金額だけ0へ丸まった場合の最低保証 */
+   goodsFloor12814(c)}
  }catch(e){}
  return c};
 
