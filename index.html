@@ -3052,7 +3052,7 @@ createLocalPack=()=>{const pack=createLocalPackPrevV7();
 
 MODE_FIELDS.push('saleState','saleHistory');
 const SALES=[
- {id:'mix1',name:'ウィンターミックスセール',m:1,w:3,kinds:['mare','stud','race'],count:18,q:[58,82],price:[800,12000]},
+ {id:'mix1',name:'ウィンターミックスセール',m:1,w:3,kinds:['mare','stud','race'],count:18,q:[58,82],price:[800,12000],qk:{race:[48,68]}},
  {id:'train2a',name:'2歳トレーニングセール(春)',m:2,w:2,kinds:['race2'],count:20,q:[48,72],price:[600,6000]},
  {id:'spring',name:'スプリングセール',m:4,w:3,kinds:['race2','race3'],count:20,q:[45,68],price:[400,4000]},
  {id:'train2b',name:'2歳トレーニングセール',m:5,w:2,kinds:['race2'],count:22,q:[50,76],price:[800,9000]},
@@ -3060,7 +3060,7 @@ const SALES=[
  {id:'summer',name:'サマーセール',m:8,w:3,kinds:['foal1'],count:24,q:[50,72],price:[800,6000]},
  {id:'autumn',name:'オータムセール',m:10,w:3,kinds:['foal1'],count:24,q:[48,70],price:[600,5000]},
  {id:'mare',name:'繁殖牝馬セール',m:11,w:2,kinds:['mare'],count:18,q:[62,88],price:[1000,15000]},
- {id:'mix2',name:'ミックスセール',m:12,w:2,kinds:['mare','stud','race3'],count:20,q:[55,84],price:[600,15000]}];
+ {id:'mix2',name:'ミックスセール',m:12,w:2,kinds:['mare','stud','race3'],count:20,q:[55,84],price:[600,15000],qk:{race3:[50,72]}}];
 function saleAt(m,w){return SALES.find(s=>s.m==m&&s.w==w)||null}
 function nextSale(){
  const cur=saleAt(S.m,S.w);if(cur)return{sale:cur,year:S.y,now:true};
@@ -3070,7 +3070,8 @@ function saleHorse(sale,i){
  const kindCode=sale.kinds[i%sale.kinds.length];
  const kind=kindCode=='mare'?'mare':kindCode=='stud'?'stud':kindCode=='foal1'?'foal':'race';
  const age=kindCode=='foal1'?1:kindCode=='race2'?2:kindCode=='race3'?3:kind=='mare'?5+I(0,9):5+I(0,10);
- const q=I(sale.q[0],sale.q[1])-(isLocal()?8:0);
+ const qR=(sale.qk&&sale.qk[kindCode])||sale.q;
+ const q=I(qR[0],qR[1])-(isLocal()?8:0);
  const qs=kindCode=='race2'?Math.max(20,q-12):q;
  const h=horse(age,Math.max(25,qs-8));fill(h);
  h.kind=kind;h.sex=kind=='mare'?'牝':kind=='stud'?'牡':(Math.random()<.5?'牡':'牝');
@@ -3085,6 +3086,7 @@ function saleHorse(sale,i){
  if(h.popular)h.salePrice=Math.round(h.salePrice*1.2/10)*10; // 人気馬は競り合いで価格上昇
  h.sold=0;h.buyer='';
  if(kindCode=='race2')h.youngSale1290=1;
+ if(sale.qk&&sale.qk[kindCode])h.qkShift12812=1;
  h.id='cat-'+sale.id+'-'+i+'-'+I(0,99999999);
  return h}
 function ensureSaleCatalog(){
@@ -14093,6 +14095,30 @@ function migrateSaleYoung1290(){
     h.youngSale1290=1;changed=true})});
  }catch(e){}
  return changed}
+function migrateSaleQk12812(){
+ if(!S||!S.me)return false;
+ let changed=false;
+ try{
+  packModesV12().forEach(mode=>{
+   const ss=packField(mode,'saleState');
+   if(!ss||!Array.isArray(ss.items))return;
+   const sale=(typeof SALES!=='undefined'?SALES:[]).find(s=>s.id==ss.saleId);
+   if(!sale||!sale.qk)return;
+   const nr=sale.qk[ss.saleId=='mix1'?'race':'race3'];
+   if(!nr)return;
+   const shift=Math.round((sale.q[0]+sale.q[1])/2-(nr[0]+nr[1])/2);
+   ss.items.forEach(h=>{
+    if(!h||h.kind!='race'||h.sold||h.qkShift12812)return;
+    STAT.forEach(([k])=>{if(typeof h[k]=='number')h[k]=Math.max(1,h[k]-shift)});
+    const ratio=Math.max(0,Math.min(1,(avg9(h)-sale.q[0])/Math.max(1,sale.q[1]-sale.q[0])));
+    let price=sale.price[0]+(sale.price[1]-sale.price[0])*Math.pow(ratio,1.6)*R(.8,1.25);
+    if(mode=='local')price*=0.35;
+    h.salePrice=Math.max(100,Math.round(price/10)*10);
+    h.popular=avg9(h)>=sale.q[1]-6?1:0;
+    if(h.popular)h.salePrice=Math.round(h.salePrice*1.2/10)*10;
+    h.qkShift12812=1;changed=true})});
+ }catch(e){}
+ return changed}
 const drawPrevV28=draw;
 draw=()=>{
  if(migrateFinance28())save();
@@ -14100,6 +14126,7 @@ draw=()=>{
  if(migrateYearSuffix1221())save();
  if(migrateNisei1289())save();
  if(migrateSaleYoung1290())save();
+ if(migrateSaleQk12812())save();
  drawPrevV28();
  postDraw28()};
 
@@ -36209,27 +36236,30 @@ sortUI=function(key,fields){
 const f93=auctionSortFields93(key);
 if(f93)return sortUIPrev93(key,f93);
 return sortUIPrev93(key,fields)};
-function normalizeAuctionFoal93(h,mode){
+function normalizeAuctionFoal93(h,mode,tiltK,tiltCap){
 if(!h||h.kind!='foal'||h._foalNorm93)return false;
 h._foalNorm93=1;
 if(!STAT.some(([k])=>typeof h[k]=='number'))return false;
 const months=h.bym!=null?ageM(h):12;
 const oldAvg=avg9(h);
+if(h._genAvg93==null)h._genAvg93=oldAvg;
+const tk=tiltK==null?0.35:tiltK,tc=tiltCap==null?8:tiltCap;
 const target=foalTargetAvg53(months,mode)
-+Math.max(-8,Math.min(8,(oldAvg-56)*0.35));
++Math.max(-tc,Math.min(tc,(oldAvg-56)*tk));
 STAT.forEach(([k])=>{
 if(typeof h[k]!='number')return;
 h[k]=clamp19(Math.round(target+(h[k]-oldAvg)*0.85),1,110)});
 h._low49=1;
 return true}
 function salePrice93(h,def,mode){
+const qAvg=(h&&h._genAvg93!=null)?h._genAvg93:avg9(h);
 const ratio=Math.max(0,Math.min(1,
-(avg9(h)-def.q[0])/Math.max(1,def.q[1]-def.q[0])));
+(qAvg-def.q[0])/Math.max(1,def.q[1]-def.q[0])));
 let price=def.price[0]+(def.price[1]-def.price[0])
 *Math.pow(ratio,1.6);
 if(mode=='local')price*=0.35;
 let p=valClamp84(price,100,Infinity,10);
-h.popular=avg9(h)>=def.q[1]-6?1:0;
+h.popular=qAvg>=def.q[1]-6?1:0;
 if(h.popular)p=Math.round(p*1.2/10)*10;
 return p}
 function normalizeSaleItems93(st,mode){
@@ -36238,7 +36268,7 @@ let changed=0;
 const def=(typeof SALES!='undefined')
 ?SALES.find(s=>s.id==st.saleId):null;
 st.items.forEach(h=>{
-if(normalizeAuctionFoal93(h,mode)){
+if(normalizeAuctionFoal93(h,mode,0.5,12)){
 changed++;
 if(def&&h.salePrice!=null)
 try{h.salePrice=salePrice93(h,def,mode)}catch(e){}}});
@@ -36259,7 +36289,7 @@ const h=saleHorsePrev93(sale,i);
 try{
 if(h&&h.kind=='foal'){
 const mode=(S&&S.mode)||'central';
-if(normalizeAuctionFoal93(h,mode)&&sale)
+if(normalizeAuctionFoal93(h,mode,0.5,12)&&sale)
 h.salePrice=salePrice93(h,sale,mode)}}catch(e){}
 return h};
 const ensureSalePrev93=ensureSaleCatalog;
@@ -44767,8 +44797,9 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.128.11';
+const VERSION_V141='0.128.12';
 const CHANGELOG_V141=[
+{v:'0.128.12',items:['セール欄の能力と価格を見直しました。①ウィンターミックスセール（1月）の競走馬枠とミックスセール（12月）の3歳馬枠が、3歳としては高すぎる能力（平均約70）で出ていたため、専用の能力帯（1月競走馬48〜68、12月3歳50〜72）に下げました。能力に連動して価格も下がります（1月競走馬は平均約5,900万円→約1,400万円、12月3歳は平均約6,600万円→約2,600万円）。既存セーブで表示中のカタログの該当馬にも、読み込み時に能力の調整と価格の再計算を適用します（売却済みの馬は変わりません）。同じセールの繁殖牝馬・種牡馬は変わりません。②1歳馬（幼駒）の価格が、能力の均し直しの影響で全頭同じ最低価格になっていた問題を直しました。生成時の品質で価格を計算するため、セレクトセールでは価格が5,000万円から33,000万円台までばらつくようになり（平均約14,600万円）、人気馬も出るようになります。あわせて、セールに出る1歳馬は品質の差が能力にもう少し残るようにしました（セレクトセールとオータムセールの平均能力の差が約5→約7に広がります）。常時市場と自家生産の幼駒は変わりません。なお、既存セーブで表示中の1歳馬カタログの価格は次回のカタログ生成から直ります。']},
 {v:'0.128.11',items:['「改名のお知らせ」ボックスが表示されないことがある不具合を直しました。名付けの確定処理の最後で画面の再描画が失敗すると、名前は変わってもお知らせの記録だけが消えてしまう作りになっていたため、再描画の成否に関係なく記録が残るようにしました。直接取引・セール落札・自動名付け・年末の名付けの全てが対象です。あわせて、週が替わる際の描画タイミングで「表示済み」の印が誤って付いて、お知らせが翌週まで残ってしまうことがある問題も直しました。表示場所（牧場タブの競走馬欄の上）と表示期間（名付けた週の間）は変わりません。']},
 {v:'0.128.10',items:['セールに出る2歳競走馬の能力を割り引きました（全能力−12相当）。2歳馬は今の実力ではなく将来性で見る形になり、能力に連動して価格も下がります。既存セーブで表示中のセールカタログの2歳馬にも、読み込み時に同じ割り引きと価格の再計算を適用します（売却済みの馬は変わりません）。']},
 {v:'0.128.9',items:['ライバル牧場の所有頭数が基本の15頭より増えたときに仮名で置かれていた「○○ニセイ」の馬を、競走馬プールから決定的に選んだ通常名で置くようにしました。牧場と増分の順番から名前が再現され、表示と実体で必ず同じ名前になり、同じ牧場内では増分40頭ぶんまで重複しません。能力・年齢・性別・馬場・頭数と増減の仕様は一切変わりません。既存セーブで「ニセイ」名で記録されていた賞金と、保存されている該当馬の名前は、読み込み時に新しい名前へ付け替えます（能力の種は変更しません）。']},
@@ -47390,8 +47421,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.128.11';
+const VERSION_V143='0.128.12';
 const CHANGELOG_V143=[
+{v:'0.128.12',items:['セール欄の能力と価格を見直しました。①ウィンターミックスセール（1月）の競走馬枠とミックスセール（12月）の3歳馬枠が、3歳としては高すぎる能力（平均約70）で出ていたため、専用の能力帯（1月競走馬48〜68、12月3歳50〜72）に下げました。能力に連動して価格も下がります（1月競走馬は平均約5,900万円→約1,400万円、12月3歳は平均約6,600万円→約2,600万円）。既存セーブで表示中のカタログの該当馬にも、読み込み時に能力の調整と価格の再計算を適用します（売却済みの馬は変わりません）。同じセールの繁殖牝馬・種牡馬は変わりません。②1歳馬（幼駒）の価格が、能力の均し直しの影響で全頭同じ最低価格になっていた問題を直しました。生成時の品質で価格を計算するため、セレクトセールでは価格が5,000万円から33,000万円台までばらつくようになり（平均約14,600万円）、人気馬も出るようになります。あわせて、セールに出る1歳馬は品質の差が能力にもう少し残るようにしました（セレクトセールとオータムセールの平均能力の差が約5→約7に広がります）。常時市場と自家生産の幼駒は変わりません。なお、既存セーブで表示中の1歳馬カタログの価格は次回のカタログ生成から直ります。']},
 {v:'0.128.11',items:['「改名のお知らせ」ボックスが表示されないことがある不具合を直しました。名付けの確定処理の最後で画面の再描画が失敗すると、名前は変わってもお知らせの記録だけが消えてしまう作りになっていたため、再描画の成否に関係なく記録が残るようにしました。直接取引・セール落札・自動名付け・年末の名付けの全てが対象です。あわせて、週が替わる際の描画タイミングで「表示済み」の印が誤って付いて、お知らせが翌週まで残ってしまうことがある問題も直しました。表示場所（牧場タブの競走馬欄の上）と表示期間（名付けた週の間）は変わりません。']},
 {v:'0.128.10',items:['セールに出る2歳競走馬の能力を割り引きました（全能力−12相当）。2歳馬は今の実力ではなく将来性で見る形になり、能力に連動して価格も下がります。既存セーブで表示中のセールカタログの2歳馬にも、読み込み時に同じ割り引きと価格の再計算を適用します（売却済みの馬は変わりません）。']},
 {v:'0.128.9',items:['ライバル牧場の所有頭数が基本の15頭より増えたときに仮名で置かれていた「○○ニセイ」の馬を、競走馬プールから決定的に選んだ通常名で置くようにしました。牧場と増分の順番から名前が再現され、表示と実体で必ず同じ名前になり、同じ牧場内では増分40頭ぶんまで重複しません。能力・年齢・性別・馬場・頭数と増減の仕様は一切変わりません。既存セーブで「ニセイ」名で記録されていた賞金と、保存されている該当馬の名前は、読み込み時に新しい名前へ付け替えます（能力の種は変更しません）。']},
