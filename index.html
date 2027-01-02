@@ -9012,6 +9012,21 @@ function recentResults15(){
  return (S.raceResults15||[])
   .filter(x=>x.absWeek>=cur-3&&x.absWeek<=cur)
   .sort((a,b)=>b.absWeek-a.absWeek)}
+function replayBtn1293(x){
+ try{
+  if(!x||!x.ownName)return'';
+  const cur=absWeek();
+  if(x.absWeek!=cur)return'';
+  const snaps=S.replaySnap30||{};
+  const snap=Object.values(snaps).find(sn=>sn&&sn.week==cur
+   &&sn.race&&sn.race.n==x.raceName&&sn.race.c==x.venue
+   &&sn.raceId
+   &&(sn.raceId.charAt(0)=='l'?'local':'central')==x.mode);
+  if(!snap)return'';
+  const p=(typeof packOf31=='function')?packOf31(x.mode):null;
+  const horse=p?(p.hs||[]).find(h=>h&&h.n==x.ownName):null;
+  const hid=horse?String(horse.id).replace(/'/g,''):'';
+  return`<div class="r"><button class="o" onclick="showResult31('${x.mode}','${snap.raceId}','${hid}')">もう一度見る</button></div>`}catch(e){return''}}
 function raceResultsHtml15(){
  const list=recentResults15();
  const wins=list.filter(x=>x.rank==1).length;
@@ -9022,7 +9037,7 @@ function raceResultsHtml15(){
    <div class="resultRank">${x.scratched?'取消':x.rank?x.rank+'着':'—'}</div>
    <div><b>${esc(x.raceName)}</b> <small>${x.y}年${x.m}月${x.w}週${(typeof daySuffix150=='function')?daySuffix150(x.mode,x.m,x.w,x.raceName,x.venue):''}・${x.mode=='local'?'地方':'中央'}・${esc(x.venue)} ${x.surf=='ダ'?'ダート':'芝'}${x.dist}m${x.grade?'・'+esc(x.grade):''}</small>
    <small>${x.ownName?`★${esc(x.ownName)}${x.jockey?'・騎手 '+esc(x.jockey):''}${x.tactic?'・作戦 '+esc(x.tactic):''}`:'観戦レース'}${x.winner&&x.rank!=1?'・1着 '+esc(x.winner):''}</small>
-   ${x.betCount?`<small>馬券 ${x.betHit}/${x.betCount}点的中・払戻 ${yenFull23(x.betPay)}(購入 ${yenFull23(x.betCost)})</small>`:''}</div>
+   ${x.betCount?`<small>馬券 ${x.betHit}/${x.betCount}点的中・払戻 ${yenFull23(x.betPay)}(購入 ${yenFull23(x.betCost)})</small>`:''}${replayBtn1293(x)}</div>
    <div style="text-align:right"><b>${x.prize?yen(x.prize):''}</b>${x.prize?'<small>賞金+手当</small>':''}</div>
   </div>`).join('');
  return`<div class="c" id="raceResults15"><b>直近1ヶ月のレース結果</b>
@@ -15908,7 +15923,10 @@ pendingOwnRaces23=()=>{
 scheduledHtml23=()=>{
  const wk=absWeek();
  const activeMode=S.mode||'central';
- let h=`<h2>今週出走予定の馬</h2>
+ const phLbl1293=(typeof phase150=='function'
+  &&typeof PHASE_NAMES150!='undefined')
+  ?PHASE_NAMES150[phase150()]:'';
+ let h=`<h2>今日出走予定の馬${phLbl1293?`（${phLbl1293}）`:''}</h2>
  <small>中央・地方を合わせて表示しています。出走登録はレースの前週までです。取消はいつでもできます。同じレースには同じ牧場から最大${MAX_PER_STABLE23}頭まで登録できます。</small>`;
  const rows=[];
  ['central','local'].forEach(mode=>{
@@ -15922,6 +15940,7 @@ scheduledHtml23=()=>{
    const horse=lkFind108((p.hs||[]),'A','id',g.horseId);
    const r=findRace(g.raceId);
    const done=horse&&horse.racedWeek==wk;
+   if(done)return;
    const blocked=!horse||done||horse.pasture||injured14(horse)||sick85(horse)
     ||(horse.ft||0)>80;
    const status=!horse?'保有馬にいません'
@@ -15942,17 +15961,30 @@ scheduledHtml23=()=>{
    try{if(r&&typeof dayLabel150=='function')dayLbl1284=dayLabel150(r)}catch(e){}
    rows.push({mode,g,horse,r,done,blocked,status,src,hardReason,dayLbl1284})})});
  ensureMode31(activeMode);
+ const pend1293=(typeof pendingOwnRaces23=='function')
+  ?pendingOwnRaces23():[];
+ const pendOrder1293=rw=>{
+  const ix=pend1293.findIndex(p=>p&&p.reg===rw.g
+   ||(p&&p.mode==rw.mode&&p.reg&&rw.g
+    &&p.reg.horseId==rw.g.horseId&&p.reg.raceId==rw.g.raceId));
+  return ix<0?Number.MAX_SAFE_INTEGER:ix};
  if(!rows.length)
-  h+='<div class="c"><small>今週出走予定の馬はいません。日程タブの出走登録から、来週以降のレースへ事前に登録してください。自動出走がONなら、スタッフが来週分の登録を自動で行います。</small></div>';
+  h+='<div class="c"><small>今日出走予定の馬はいません。日程タブの出走登録から、来週以降のレースへ事前に登録してください。自動出走がONなら、スタッフが来週分の登録を自動で行います。</small></div>';
  else h+='<div class="schedScroll23">'
-  +rows.sort((a,b)=>(a.g.raceName||'').localeCompare(b.g.raceName||'','ja'))
+  +rows.sort((a,b)=>{
+    const da=(a.r&&typeof raceDay150=='function')
+     ?raceDay150(a.r):0;
+    const db=(b.r&&typeof raceDay150=='function')
+     ?raceDay150(b.r):0;
+    if(da!=db)return da-db;
+    const pa=pendOrder1293(a),pb=pendOrder1293(b);
+    if(pa!=pb)return pa-pb;
+    return 0})
    .map(({mode,g,r,done,blocked,status,src,hardReason,dayLbl1284})=>`<div class="c"><b>${esc(g.horseName)}</b>
     <small><span class="modeTag31">${mode=='local'?'地方':'中央'}</span> ${esc(g.raceName)}${dayLbl1284?` <span class="dayTag1284">（${esc(dayLbl1284)}）</span>`:''}${r?`(${esc(r.c)} ${r.s}${r.d}m)`:''}<br>
     騎手: ${esc(g.jkName||'自動')}・${src}・${status}</small>
     ${hardReason?`<small class="entryAlertLine1273">${esc(g.horseName)}は${esc(g.raceName)}に出走できません（${esc(hardReason)}）</small>`:''}
-    <div class="r">${done
-     ?`<button onclick="showResult31('${mode}','${g.raceId}','${g.horseId}')">もう一度レースを見る</button>`
-     :`<button ${blocked?'disabled':''} onclick="enterRace31('${mode}','${g.horseId}','${g.raceId}')">出走へ</button>${hardReason?`<button class="o" onclick="cancelRegMode1273('${mode}','${g.id}')">登録を取り消す</button>`:''}`}</div></div>`).join('')
+    <div class="r">${`<button ${blocked?'disabled':''} onclick="enterRace31('${mode}','${g.horseId}','${g.raceId}')">出走へ</button>${hardReason?`<button class="o" onclick="cancelRegMode1273('${mode}','${g.id}')">登録を取り消す</button>`:''}`}</div></div>`).join('')
   +'</div>';
  return h};
 
@@ -34996,7 +35028,7 @@ function postDraw88(){
     +nt.items.map(d=>`${esc(d.n)}（${d.age}歳・${d.mode=='local'?'地方':'中央'}・${esc(d.cat)}）が${esc(d.cause)}のため亡くなりました。牧場に埋葬されました。`).join('<br>')
     +'</small>';
    const h2s=[...app.querySelectorAll('h2')];
-   const target=h2s.find(e=>e.textContent.startsWith('今週出走予定の馬'));
+   const target=h2s.find(e=>e.textContent.startsWith('今日出走予定の馬'));
    if(target)target.insertAdjacentElement('beforebegin',box);
    else{
     const basic=app.querySelector('.basicInfo32');
@@ -44890,8 +44922,9 @@ requestAnimationFrame(tick140);
 window.addEventListener('load',()=>{ applyVer140(); [300,1000,2500,5000].forEach(ms=>setTimeout(applyVer140,ms)); });
 })();
 window.__v140={VERSION_V140,CHANGELOG_V140};
-const VERSION_V141='0.129.2';
+const VERSION_V141='0.129.3';
 const CHANGELOG_V141=[
+{v:'0.129.3',items:['概要タブの出走予定ボックスの見出しを「今週出走予定の馬」から「今日出走予定の馬（平日／土曜／日曜）」に変え、説明文も「○曜日の出走予定だけを表示します」という文にしました。出走が終わった馬はこのボックスに出さないようにし、代わりに「直近3ヶ月のレース結果」の該当レースに「もう一度見る」ボタンを付けて、そこからリプレイを見られるようにしました（再生データが残っている今週のレースだけに付きます）。あわせて、出走予定の並び順を、フェーズを自動で進めた時に処理される順番（曜日→自動送りの処理順）にそろえました。ゲーム内容・数値・セーブ形式は変わりません']},
 {v:'0.129.2',items:['結果確定画面のスクロールを直しました。着順の一覧を横にスクロールすると、下にある観客数・馬券売上のボックスまで一緒に動いてしまっていたため、ボックスを一覧のスクロール枠の外（直下）へ出して、一覧とは独立して表示されるようにしました。あわせて、競走中止・降着のボックスも同じ直し方をしています。ボックスの表示内容と画面下部に出る位置、レースの進行や数値、セーブ形式は変わりません']},
 {v:'0.129.1',items:['スクロールの動きを直しました。出走前確認の出走表と馬券の表は横に動かすための表ですが、指の動きがページ全体に伝わって画面がぐらつくことがあったため、表の上では横方向の操作だけが表に効くようにし、出走前確認の表示中はページの端での跳ね返りも止めました。レース画面では、実況と出走表の枠が中身の長さで横に広がり、画面全体を横にずらせてしまうことがあったため、枠が画面幅からはみ出さないように直しました(あわせて、進み具合バーの「ゴール」の文字が右端からはみ出すのも直しました)。レースの進行や数値、セーブ形式は変わりません']},
 {v:'0.129.0',items:['牧場の知名度の仕組みを大きく作り替えました。増え方が約5倍の物差しになり(出走+1.5、G1勝ち+200、G2+140、G3+100、OP+40、一般+20、表彰は部門+60・年度代表馬+150)、称号は10段階(無名／知る人ぞ知る100／地域の顔300／全国区600／有名牧場1,000／名門1,800／一流牧場3,000／超名門4,500／歴史的名門6,500／伝説的牧場9,000)になりました。レコード更新(+75)、殿堂入り(+150、自家生産の殿堂馬は+250)、ライン確立(+150)、偉業の初回達成(+50、無敗の三冠は+150)でも上がるようになりました','来場者への知名度の効き方がゆっくりになり(知名度1,500で倍率0.625、4,500で約0.81、10,000で約0.9)、何年もかけて育てる長期目標になりました。下がり方も増え、1番人気の大敗、重賞で全頭着外、ファン投票上位馬の着外、連敗の節目、人気馬の売却・手術・死亡、看板馬の引退の重なり、資金マイナス、観光の見どころ不足、重賞に出走しない月や表彰ゼロ年などで下がります(1週間の下げ幅には上限があり、知名度100未満では下がりません。下がった理由はニュースに残ります)。既存セーブの知名度は6倍に換算して引き継ぐため、称号が下がることはありません']},
@@ -47845,8 +47878,9 @@ window.__v142={VERSION_V142,CHANGELOG_V142,VERSION_B142:(window.__v142&&window._
       候補)。中心値はその馬の従来の能力平均を保つ。ライバル初期馬・
       セール馬は既に同じ方式のため変更しない。
       既存セーブの保有馬は変えない。 */
-const VERSION_V143='0.129.2';
+const VERSION_V143='0.129.3';
 const CHANGELOG_V143=[
+{v:'0.129.3',items:['概要タブの出走予定ボックスの見出しを「今週出走予定の馬」から「今日出走予定の馬（平日／土曜／日曜）」に変え、説明文も「○曜日の出走予定だけを表示します」という文にしました。出走が終わった馬はこのボックスに出さないようにし、代わりに「直近3ヶ月のレース結果」の該当レースに「もう一度見る」ボタンを付けて、そこからリプレイを見られるようにしました（再生データが残っている今週のレースだけに付きます）。あわせて、出走予定の並び順を、フェーズを自動で進めた時に処理される順番（曜日→自動送りの処理順）にそろえました。ゲーム内容・数値・セーブ形式は変わりません']},
 {v:'0.129.2',items:['結果確定画面のスクロールを直しました。着順の一覧を横にスクロールすると、下にある観客数・馬券売上のボックスまで一緒に動いてしまっていたため、ボックスを一覧のスクロール枠の外（直下）へ出して、一覧とは独立して表示されるようにしました。あわせて、競走中止・降着のボックスも同じ直し方をしています。ボックスの表示内容と画面下部に出る位置、レースの進行や数値、セーブ形式は変わりません']},
 {v:'0.129.1',items:['スクロールの動きを直しました。出走前確認の出走表と馬券の表は横に動かすための表ですが、指の動きがページ全体に伝わって画面がぐらつくことがあったため、表の上では横方向の操作だけが表に効くようにし、出走前確認の表示中はページの端での跳ね返りも止めました。レース画面では、実況と出走表の枠が中身の長さで横に広がり、画面全体を横にずらせてしまうことがあったため、枠が画面幅からはみ出さないように直しました(あわせて、進み具合バーの「ゴール」の文字が右端からはみ出すのも直しました)。レースの進行や数値、セーブ形式は変わりません']},
 {v:'0.129.0',items:['牧場の知名度の仕組みを大きく作り替えました。増え方が約5倍の物差しになり(出走+1.5、G1勝ち+200、G2+140、G3+100、OP+40、一般+20、表彰は部門+60・年度代表馬+150)、称号は10段階(無名／知る人ぞ知る100／地域の顔300／全国区600／有名牧場1,000／名門1,800／一流牧場3,000／超名門4,500／歴史的名門6,500／伝説的牧場9,000)になりました。レコード更新(+75)、殿堂入り(+150、自家生産の殿堂馬は+250)、ライン確立(+150)、偉業の初回達成(+50、無敗の三冠は+150)でも上がるようになりました','来場者への知名度の効き方がゆっくりになり(知名度1,500で倍率0.625、4,500で約0.81、10,000で約0.9)、何年もかけて育てる長期目標になりました。下がり方も増え、1番人気の大敗、重賞で全頭着外、ファン投票上位馬の着外、連敗の節目、人気馬の売却・手術・死亡、看板馬の引退の重なり、資金マイナス、観光の見どころ不足、重賞に出走しない月や表彰ゼロ年などで下がります(1週間の下げ幅には上限があり、知名度100未満では下がりません。下がった理由はニュースに残ります)。既存セーブの知名度は6倍に換算して引き継ぐため、称号が下がることはありません']},
@@ -49003,8 +49037,9 @@ scheduledHtml23=function(){
   if(typeof S=='undefined'||!S||!S.me||S.yearEnd
    ||(S.ui&&S.ui.title))return h;
   const ph=phase150();
+  const dayWord150=ph==1?'土曜日':ph==2?'日曜日':'平日';
   h=h.replace('中央・地方を合わせて表示しています',
-   `現在のフェーズ（${PHASE_NAMES150[ph]}）の出走予定だけを表示しています`);
+   `${dayWord150}の出走予定だけを表示します`);
   const pend=pendingOwnRaces23();
   const counts={1:0,2:0};
   pend.forEach(p=>{
